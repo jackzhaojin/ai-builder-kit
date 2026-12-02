@@ -1,19 +1,17 @@
 ---
 name: project-story-video
 description: >-
-  Tell the story of a software project as a short film (about 90 seconds to three and a half minutes,
-  1920x1080, captions burned in) in the order why, what, demo, how: the problem and why it matters, the
-  solution in three sentences, the real thing running, then how it was built and proved. Built from real
-  screen recordings with HyperFrames scenes, an ElevenLabs voiceover and a beat-locked music bed, driven
-  by one film.json, with a plan check, a test gate and a deeper pass on sound and motion. Use when the
-  user says "hype video", "promo", "teaser", "sizzle reel", "demo film", "submission video", "launch
-  video", "tell the story of my project", "make a video about what I built", "add a part to the video",
-  "make a longer cut", "add a progress bar", "test the video", or wants a new version of an earlier
-  film, a part added to a finished one, or a title, description and chapters for its upload. Use it even
-  when they only say they need to show or pitch a project to people who have never seen it, and when
-  there are no recordings yet (it plans the film and says what to record). Not for narrated slide decks
-  (podcast-slides-video) or a recorded click-through of one Playwright spec (playwright-demo-video).
-  A project may have its own video skill that holds its facts, footage and claims: read that one too.
+  Tell the story of a software project as a short film (90 seconds to three and a half minutes) in
+  the order why, what, demo, how, built from real screen recordings with HyperFrames scenes, an
+  ElevenLabs voiceover and a beat-locked music bed, driven by one film.json, with a plan check and a
+  test gate for sound and motion. Use when the user says "hype video", "promo", "teaser", "sizzle
+  reel", "submission video", "tell the story of my project", "make a video about what I built",
+  "add a part to the video", "add a progress bar", "test the video", or wants a new version or a
+  longer cut of an earlier film or the title, description and chapters for its upload. Use it even
+  when they only say they need to show or pitch a project to people who have never seen it, and
+  when there are no recordings yet (it plans the film and says what to record). Not for narrated
+  slide decks (podcast-slides-video) or a click-through of one Playwright spec
+  (playwright-demo-video). A project may have its own video skill: read it too.
 ---
 
 # Tell a project's story as a short film

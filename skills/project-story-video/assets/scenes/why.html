@@ -97,7 +97,7 @@
       tl.to(f.id, { opacity: 0, scale: 0.4, duration: 0.08 }, t + 0.52);
     });
     tl.fromTo("#sp-n2", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 5.25);
-    // the lines arrive in a heap as the ideas land
+    // the lines arrive in a heap as the pieces land
     heap.forEach((h, r) => {
       if (r === 0) { tl.set("#sp-one", { opacity: 0 }, 5.2); }
       tl.fromTo("#sp-l" + r, { opacity: 0, x: h.x, y: h.y, rotation: h.rot, scaleX: h.w * 0.5 }, { opacity: 1, scaleX: h.w, duration: 0.22, ease: "power3.out" }, 5.2 + r * 0.1);
