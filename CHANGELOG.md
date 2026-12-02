@@ -10,6 +10,12 @@ Installs do not wait for a release. Skill entries carry no version, so every pus
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.1.0 - 2026-12-02
+
+### Added
+
+- `project-story-video`: tell a software project's story as a short film in the order why, what, demo, how, from real screen recordings, with HyperFrames scenes, an ElevenLabs voiceover and a beat-locked music bed. One `film.json` per film drives scripts that hold no project data: a plan check that needs no voice or footage (and says what to record when there are no recordings yet), the voice and music mix with captions, footage cuts, the root page and a generated progress bar, several cuts of one film, a test gate on the finished MP4 (captions against a transcript, every on-screen number against a declared source, loudness, cuts on the beat, the progress bar against the clock) with a hook for a project's own checks, and a deeper pass that measures sound and motion an agent cannot hear or watch. It also covers adding a part to a finished film without touching what is published, handing over, and the title, description and chapters of an upload. A project that makes more than one film keeps its facts in a small skill of its own that depends on this one.
+
 ## 3.0.0 - 2026-11-16
 
 ### Breaking
