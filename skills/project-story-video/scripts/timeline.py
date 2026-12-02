@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["numpy"]
+# ///
+"""Place the voice lines on the music's clock, mix, and write every timing the video needs.
+
+  python3 timeline.py [cut] [--stems] [--film DIR]
+
+  cut      a key of "cuts" in film.json; without one, the main cut
+  --stems  also write the voice and the bed as they sit in the mix (.film/stems<suffix>/), for test.py
+
+Reads  film.json, audio/lines.json, audio/vo/<line id>.mp3 + .json (character timestamps), the music file
+Writes assets/mix.wav               the whole soundtrack: voice over ducked music, at the loudness in "mix"
+       audio/words.json             every spoken word with its start and end on the video's clock
+       captions.srt                 the same caption groups as the burned-in captions
+       compositions/captions.html   the burned-in captions, one group at a time
+Every cut but the main one writes the same four with its suffix: mix-<cut>.wav, words-<cut>.json, and so on.
+
+From film.json, for the cut:
+  "at"     line id -> the second of the video at which the line's first word starts. The cut's lines are the lines
+           of audio/lines.json whose id is in it, in the file's order.
+  "segs"   the music as sections of the bed, [from, to] in seconds of the file after music.lead is trimmed. A film
+           longer than the bed is the bed's own sections played in a new order: a section that starts where the last
+           one ended simply plays on, any other start is a splice, joined with an equal-power crossfade
+           (music.crossfade seconds). Start and end every section on a phrase boundary and the splices are not heard.
+  "total"  the length of the cut in seconds; "ceil" the limiter's ceiling when the cut needs its own (else mix.ceil).
+And for the film: music.lead (trimmed from the start of the music file so its beats land on the video's clock),
+music.level (the music where nobody speaks), music.duck (how far it goes down under the voice: 0.75 = down to 25%),
+mix.lufs (integrated loudness of the finished mix), and "captions": a line is split at its punctuation into clauses;
+a clause that would be on screen under min_show seconds joins the next one; a caption longer than max_chars is split
+in two near its middle; hold is how long a caption stays after its last word when nothing follows at once.
+"""
+import json, pathlib, re, subprocess, sys
+import numpy as np
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import film
+
+HERE = film.film_dir()
+FILM = film.load(HERE)
+CUT = film.cut_of(FILM, film.args())
+SUFFIX = film.suffix(FILM, CUT)
+SR = 48000
+if not (HERE / "audio/lines.json").exists():
+    sys.exit('No audio/lines.json: the script, as a list of {"id": ..., "vo": the words}.')
+LINES = json.loads((HERE / "audio/lines.json").read_text())
+# everything below is the cut's and the film's own numbers, used as film.json gives them
+TOTAL, AT, SEGS = FILM["cuts"][CUT]["total"], FILM["cuts"][CUT]["at"], FILM["cuts"][CUT]["segs"]
+LEAD, XF = FILM["music"]["lead"], FILM["music"]["crossfade"]
+MAX_CHARS, MIN_SHOW, HOLD = FILM["captions"]["max_chars"], FILM["captions"]["min_show"], FILM["captions"]["hold"]
+MUSIC, DUCK = FILM["music"]["level"], FILM["music"]["duck"]
+LUFS, CEIL = FILM["mix"]["lufs"], FILM["cuts"][CUT].get("ceil", FILM["mix"]["ceil"])
+W, H, FONT = FILM["width"], FILM["height"], FILM["look"]["font"]
+
+unknown = [k for k in AT if k not in [l["id"] for l in LINES]]
+if unknown:
+    sys.exit(f"cut {CUT}: no line in audio/lines.json for {', '.join(unknown)}")
+unmade = [k for k in AT if not ((HERE / f"audio/vo/{k}.mp3").exists() and (HERE / f"audio/vo/{k}.json").exists())]
+if unmade:
+    sys.exit(f"cut {CUT}: no voice clip yet for {', '.join(unmade)} (vo.py makes them)")
+(HERE / "assets").mkdir(exist_ok=True)
+
+def decode(path, ch=1):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", str(ch), "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, dtype=np.float32).copy()
+    return a if ch == 1 else a.reshape(-1, ch)
+
+
+def words_of(al):
+    words, cur = [], None
+    for c, s, e in zip(al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]):
+        if c.isspace():
+            if cur: words.append(cur); cur = None
+            continue
+        if cur is None: cur = {"w": "", "s": s, "e": e}
+        cur["w"] += c; cur["e"] = e
+    if cur: words.append(cur)
+    return words
+
+
+rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
+n = int(TOTAL * SR)
+vo = np.zeros(n, dtype=np.float32)
+lines_out, levels = [], []
+for i, line in enumerate(LINES):
+    if line["id"] not in AT:
+        continue
+    al = json.loads((HERE / f"audio/vo/{line['id']}.json").read_text())
+    ws = words_of(al)
+    audio = decode(HERE / f"audio/vo/{line['id']}.mp3")
+    # ElevenLabs counts the silence after the last word as part of it: find where the voice really stops
+    k = int(0.03 * SR); env = np.convolve(np.abs(audio), np.ones(k, dtype=np.float32) / k, mode="same")
+    loud = np.nonzero(env[: int(ws[-1]["e"] * SR)] > env.max() * 10 ** (-38 / 20))[0]
+    quiet = env[int(ws[-1]["s"] * SR):] < env.max() * 10 ** (-45 / 20)
+    stop = next((j for j in range(0, len(quiet) - int(0.15 * SR), 240) if quiet[j:j + int(0.15 * SR)].all()), None)
+    aud = ws[-1]["s"] + stop / SR if stop is not None else (loud[-1] + 1) / SR
+    ws[-1]["e"] = round(min(ws[-1]["e"], aud), 3)
+    s0 = max(0.0, ws[0]["s"] - 0.05)
+    e0 = min(len(audio) / SR, ws[-1]["e"] + 0.12)
+    seg = audio[int(s0 * SR):int(e0 * SR)].copy()
+    levels.append((line["id"], rms(seg)))
+    f = int(0.01 * SR); seg[:f] *= np.linspace(0, 1, f); seg[-f * 4:] *= np.linspace(1, 0, f * 4)
+    t = AT[line["id"]] - (ws[0]["s"] - s0)
+    a = int(t * SR); vo[a:a + len(seg)] += seg[: n - a]
+    lines_out.append({"id": line["id"], "start": round(t + ws[0]["s"] - s0, 3), "end": round(t + ws[-1]["e"] - s0, 3),
+                      "words": [{"w": w["w"], "s": round(t + w["s"] - s0, 3), "e": round(t + w["e"] - s0, 3)} for w in ws]})
+lines_out.sort(key=lambda l: l["start"])
+print("voice level per line (dB RMS): " + ", ".join(f"{k} {v:.1f}" for k, v in levels))
+
+# overlap check: each line must end before the next begins
+for a_, b_ in zip(lines_out, lines_out[1:]):
+    assert a_["end"] + 0.15 < b_["start"], f"{a_['id']} ends {a_['end']} after {b_['id']} starts {b_['start']}"
+
+vo /= max(1e-6, np.abs(vo).max()) / 0.9
+
+raw_m = decode(HERE / FILM["music"]["file"], 2)[int(LEAD * SR):]
+f = int(0.003 * SR); raw_m[:f] *= np.linspace(0, 1, f)[:, None]
+x_ = int(XF * SR)
+ramp = (np.sin(np.linspace(0, np.pi / 2, x_)) ** 2)[:, None]
+mus, at, seams = raw_m[int(SEGS[0][0] * SR):int(SEGS[0][1] * SR)], SEGS[0][1], []
+for a_s, b_s in SEGS[1:]:
+    if abs(a_s - at) < 1e-9:      # the bed simply plays on
+        mus = np.concatenate([mus, raw_m[int(a_s * SR):int(b_s * SR)]])
+    else:                         # a splice: what the bed would have played next fades into the new section
+        o_, n_ = int(at * SR), int(a_s * SR)
+        seams.append((len(mus) / SR, at, a_s))
+        mus = np.concatenate([mus, raw_m[o_:o_ + x_] * (1 - ramp) + raw_m[n_:n_ + x_] * ramp, raw_m[n_ + x_:int(b_s * SR)]])
+    at = b_s
+mus = mus[:n]
+r_ = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
+for t_, o_, n_ in seams:
+    i_ = int(t_ * SR)
+    print(f"music splice at {t_:g} s of the film: bed {o_:g} s -> {n_:g} s; level {r_(mus[i_ - SR:i_]):.1f} dB in the second before, "
+          f"{r_(mus[i_:i_ + SR]):.1f} dB in the second after, {r_(mus[i_ - x_:i_ + x_]):.1f} dB across the {int(XF * 1000)} ms crossfade; "
+          f"largest step between two samples in the crossfade {np.abs(np.diff(mus[i_:i_ + x_].mean(axis=1))).max():.3f} (in the second before: {np.abs(np.diff(mus[i_ - SR:i_].mean(axis=1))).max():.3f})")
+print("the bed, 2 s at a time (dB): " + " ".join(f"{int(k * 2)}:{r_(mus[int(k * 2 * SR):int((k * 2 + 2) * SR)]):.0f}" for k in range(int(TOTAL // 2))))
+mus = np.pad(mus, ((0, n - len(mus)), (0, 0)))
+mus /= max(1e-6, np.abs(mus).max())
+# duck on each spoken line as a whole (from just before its first word to just after its last), so the music does
+# not swell back between words; the edges ramp over 0.25 s
+held = np.zeros(n, dtype=np.float32)
+for l in lines_out:
+    held[max(0, int((l["start"] - 0.12) * SR)):int((l["end"] + 0.12) * SR)] = 1
+k = int(0.25 * SR)
+duck = 1 - DUCK * np.convolve(held, np.ones(k, dtype=np.float32) / k, mode="same")
+bed = mus * (MUSIC * duck)[:, None]
+mix = vo[:, None] + bed
+speech = np.zeros(n, bool)
+for l in lines_out:
+    speech[int(l["start"] * SR):int(l["end"] * SR)] = True
+bed_mono = bed.mean(axis=1)
+print(f"in speech: voice {rms(vo[speech]):.1f} dB, ducked music {rms(bed_mono[speech]):.1f} dB, "
+      f"margin {rms(vo[speech]) - rms(bed_mono[speech]):.1f} dB")
+fade = int(0.6 * SR); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
+peak0 = max(1e-6, np.abs(mix).max())
+mix *= 0.95 / peak0
+
+
+def loudness(x):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                        "-af", "ebur128=peak=true", "-f", "null", "-"], input=x.astype(np.float32).tobytes(), capture_output=True)
+    s = r.stderr.decode().split("Summary:")[-1]
+    return float(re.search(r"I:\s+(-?[\d.]+) LUFS", s).group(1)), float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", s).group(1))
+
+
+# one fixed gain to the target loudness (so the voice and the music keep the balance set above), then a limiter that
+# only catches the peaks over the ceiling; it works at four times the sample rate, so the peaks between samples are held too
+i0, _ = loudness(mix)
+gain = 10 ** ((LUFS - i0) / 20)
+out = HERE / f"assets/mix{SUFFIX}.wav"
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                "-af", f"volume={gain:.5f},aresample=192000,alimiter=limit={CEIL}:attack=3:release=60:level=disabled,aresample={SR}", "-ar", str(SR),
+                "-c:a", "pcm_s16le", str(out)], input=mix.astype(np.float32).tobytes(), check=True)
+i1, p1 = loudness(decode(out, 2))
+over = float((np.abs(mix * gain) > CEIL).mean() * 100)
+print(f"mix: {i0:.1f} LUFS before, gain {20 * np.log10(gain):+.1f} dB, {i1:.1f} LUFS and true peak {p1:.1f} dBFS after; "
+      f"{over:.3f}% of samples met the limiter")
+
+# the two stems as they sit in the mix (after the gain, before the limiter), for test.py
+if "--stems" in sys.argv:
+    st = film.work_dir(HERE) / f"stems{SUFFIX}"; st.mkdir(parents=True, exist_ok=True)
+    for name, x in (("voice", np.stack([vo, vo], axis=1)), ("bed", bed)):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(st / f"{name}.wav")],
+                       input=(x * gain * 0.95 / peak0).astype(np.float32).tobytes(), check=True)
+
+# caption groups, line by line (a caption never runs across two lines of the script)
+chars = lambda ws: len(" ".join(w["w"] for w in ws))
+
+
+def halves(ws, until):
+    """A caption too long for one line, as two: the word boundary nearest the middle that leaves both halves MIN_SHOW."""
+    ok = [k for k in range(1, len(ws)) if ws[k]["s"] - ws[0]["s"] >= MIN_SHOW and until - ws[k]["s"] >= MIN_SHOW] or list(range(1, len(ws)))
+    k = min(ok, key=lambda k: abs(chars(ws[:k]) - chars(ws[k:])))
+    return [ws[:k], ws[k:]]
+
+
+groups = []
+for n_, l in enumerate(lines_out):
+    until = min(l["end"] + HOLD + 0.6, lines_out[n_ + 1]["start"] - 0.07 if n_ + 1 < len(lines_out) else TOTAL)
+    clauses, cur = [], []
+    for w in l["words"]:
+        cur.append(w)
+        if w["w"][-1] in ".,?!:":
+            clauses.append(cur); cur = []
+    if cur: clauses.append(cur)
+    mine, cur = [], clauses[0]
+    for c in clauses[1:]:
+        if c[0]["s"] - cur[0]["s"] < MIN_SHOW:   # the caption so far would be gone too soon: keep going
+            cur = cur + c
+        else:
+            mine.append(cur); cur = c
+    mine.append(cur)
+    if len(mine) > 1 and until - mine[-1][0]["s"] < MIN_SHOW:
+        mine[-2:] = [mine[-2] + mine[-1]]
+    for g in mine:
+        groups += [{"line": l["id"], "words": h} for h in (halves(g, until) if chars(g) > MAX_CHARS else [g])]
+for g in groups:
+    g["start"] = round(max(0.1, g["words"][0]["s"] - 0.05), 3)
+for g_, g in enumerate(groups):
+    nxt = groups[g_ + 1]["start"] if g_ + 1 < len(groups) else TOTAL
+    g["end"] = round(min(max(g["words"][-1]["e"] + HOLD, g["start"] + MIN_SHOW), nxt - 0.02), 3)
+short = [(" ".join(w["w"] for w in g["words"]), round(g["end"] - g["start"], 2)) for g in groups if g["end"] - g["start"] < MIN_SHOW - 0.01]
+print(f"captions: {len(groups)} groups, shortest {min(g['end'] - g['start'] for g in groups):.2f} s, longest text {max(chars(g['words']) for g in groups)} characters; "
+      f"under {MIN_SHOW} s: {short or 'none'}")
+
+(HERE / f"audio/words{SUFFIX}.json").write_text(json.dumps({"total": TOTAL, "lines": lines_out, "groups": groups}, indent=1))
+
+
+def ts(x):
+    ms = int(round(x * 1000))
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+(HERE / f"captions{SUFFIX}.srt").write_text("\n".join(
+    f"{i + 1}\n{ts(g['start'])} --> {ts(g['end'])}\n{' '.join(w['w'] for w in g['words'])}\n" for i, g in enumerate(groups)))
+
+# the burned-in captions composition, generated so its timings always match the mix
+esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;")
+cid = "captions" + SUFFIX.replace("-", "")
+divs, data = [], []
+for i, g in enumerate(groups):
+    spans = "".join(f'<span id="cw{i}-{j}" class="cw">{esc(w["w"])}</span> ' for j, w in enumerate(g["words"]))
+    divs.append(f'    <div id="cg{i}" class="cg"><span class="cg-pill">{spans.strip()}</span></div>')
+    data.append([g["start"], g["end"], [[w["s"], w["e"]] for w in g["words"]]])
+html = f"""<template>
+  <style>
+    #root {{ position: absolute; inset: 0; pointer-events: none; }}
+    .cg {{ position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; opacity: 0; overflow: visible; }}
+    .cg-pill {{ display: inline-block; padding: 12px 30px 16px; border-radius: 14px; background: rgba(10, 10, 10, 0.86);
+      font-family: {FONT}; font-weight: 700; font-size: 58px; line-height: 1.1; letter-spacing: -0.01em; color: #ffffff; }}
+    .cw {{ color: rgba(255, 255, 255, 0.55); }}
+  </style>
+  <div id="root" data-composition-id="{cid}" data-width="{W}" data-height="{H}" data-layout-allow-caption-zone>
+{chr(10).join(divs)}
+  </div>
+  <script>
+    // generated by scripts/timeline.py from the ElevenLabs word timings; do not edit by hand
+    const G = {json.dumps(data)};
+    const tl = gsap.timeline({{ paused: true }});
+    G.forEach(([s, e, ws], i) => {{
+      const g = "#cg" + i;
+      tl.fromTo(g, {{ opacity: 0, y: 10 }}, {{ opacity: 1, y: 0, duration: 0.12, ease: "power3.out" }}, s);
+      ws.forEach(([ws_, we], j) => {{
+        tl.fromTo("#cw" + i + "-" + j, {{ color: "rgba(255, 255, 255, 0.55)" }}, {{ color: "#ffffff", duration: 0.06 }}, Math.max(s, ws_ - 0.02));
+      }});
+      tl.to(g, {{ opacity: 0, duration: 0.1, ease: "power2.in" }}, e - 0.1);
+      tl.set(g, {{ opacity: 0, visibility: "hidden" }}, e);
+    }});
+    window.__timelines["{cid}"] = tl;
+  </script>
+</template>
+"""
+(HERE / "compositions").mkdir(exist_ok=True)
+(HERE / f"compositions/captions{SUFFIX}.html").write_text(html)
+
+print(f"total {TOTAL}s, {len(groups)} caption groups")
+for l in lines_out:
+    print(f"  {l['id']:<8} {l['start']:6.2f}-{l['end']:6.2f}  " + " ".join(f"{w['w']}@{w['s']:.2f}" for w in l["words"]))

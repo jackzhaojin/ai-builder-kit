@@ -1,0 +1,40 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .win { position: absolute; overflow: hidden; border-radius: 18px; background: #f1f1f1; opacity: 0;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    .win video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    #hk-w1 { left: 130px; top: 540px; width: 1660px; height: 233px; }
+    #hk-w2 { left: 210px; top: 490px; width: 1500px; height: 345px; }
+    #hk-w3 { left: 470px; top: 468px; width: 980px; height: 396px; }
+    .hk-say { position: absolute; left: 130px; top: 96px; white-space: nowrap; opacity: 0; }
+    .hk-num { font-weight: 900; font-size: 300px; line-height: 1; letter-spacing: -0.05em; color: #eb1000; }
+    .hk-word { margin-left: 40px; font-weight: 900; font-size: 150px; line-height: 1; letter-spacing: -0.04em; }
+  </style>
+  <!-- THE HOOK, 4.5 s. Three facts as fragments, each a punch-in on the real screen (a tight crop of a recording, enlarged
+       once by cut.py) with its number set big above it. The windows cut on the beat at 1.5 and 2.5 s; each phrase
+       lands on its first word. The copy is a made-up example. -->
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hk-w1" class="win"><video id="hk-v1" class="clip" src="assets/footage/hook-a.mp4" data-start="0" data-duration="1.5" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+    <div id="hk-w2" class="win"><video id="hk-v2" class="clip" src="assets/footage/hook-b.mp4" data-start="1.5" data-duration="1" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+    <div id="hk-w3" class="win"><video id="hk-v3" class="clip" src="assets/footage/hook-c.mp4" data-start="2.5" data-duration="2" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+    <div id="hk-s1" class="hk-say"><span class="hk-num">40</span><span class="hk-word">services</span></div>
+    <div id="hk-s2" class="hk-say"><span class="hk-num">1</span><span class="hk-word">window</span></div>
+    <div id="hk-s3" class="hk-say"><span class="hk-num">2</span><span class="hk-word">seconds</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // each window arrives on its beat and settles; the one before it is gone on the same frame
+    [["#hk-w1", 0, 1.5], ["#hk-w2", 1.5, 2.5], ["#hk-w3", 2.5, 4.5]].forEach(([id, a, b]) => {
+      tl.set(id, { opacity: 1 }, a);
+      tl.fromTo(id, { scale: 1.06 }, { scale: 1, duration: 0.35, ease: "expo.out" }, a);
+      if (b < 4.5) tl.set(id, { opacity: 0 }, b);
+    });
+    // each phrase lands on its first word and is gone at the next cut
+    [["#hk-s1", 0.3, 1.5], ["#hk-s2", 1.68, 2.5], ["#hk-s3", 2.5, 4.5]].forEach(([id, a, b]) => {
+      tl.fromTo(id, { opacity: 0, filter: "blur(10px)", scale: 1.08, transformOrigin: "0% 50%" }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.16, ease: "power4.out" }, a);
+      if (b < 4.5) tl.set(id, { opacity: 0 }, b);
+    });
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

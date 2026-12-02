@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .kicker { position: absolute; left: 90px; top: 62px; font-weight: 700; font-size: 32px; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4b36; }
+    #ck-t { position: absolute; left: 90px; top: 104px; font-weight: 900; font-size: 92px; line-height: 1.02; letter-spacing: -0.035em; }
+    #ck-s { position: absolute; left: 90px; top: 216px; font-weight: 400; font-size: 38px; color: rgba(255, 255, 255, 0.72); opacity: 0; }
+    #ck-ticks { position: absolute; left: 90px; top: 334px; width: 660px; height: 26px; }
+    .ck-t { position: absolute; top: 0; width: 26px; height: 26px; border-radius: 6px; background: #3a3a3a; }
+    #ck-big { position: absolute; left: 90px; top: 392px; width: 640px; opacity: 0; }
+    #ck-big b { display: block; font-weight: 900; font-size: 210px; line-height: 0.95; letter-spacing: -0.05em; }
+    #ck-big b i { font-style: normal; font-size: 96px; letter-spacing: -0.03em; color: rgba(255, 255, 255, 0.6); margin: 0 14px; }
+    #ck-big span { display: block; margin-top: 12px; font-weight: 800; font-size: 56px; letter-spacing: -0.02em; color: #ff4b36; }
+    #ck-list { position: absolute; left: 750px; top: 322px; width: 1080px; }
+    .ck-row { display: flex; align-items: center; gap: 26px; height: 100px; margin-bottom: 18px; padding: 0 30px; border-radius: 18px; background: #1d1d1d; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08); opacity: 0; }
+    .ck-row em { flex: none; font-style: normal; padding: 6px 16px 8px; border-radius: 8px; background: #ffffff; color: #121212; font-weight: 800; font-size: 30px; letter-spacing: 0.08em; }
+    .ck-row span { font-weight: 700; font-size: 38px; letter-spacing: -0.015em; white-space: nowrap; }
+  </style>
+  <!-- HOW: A COUNT THAT TICKS, about 6.5 s. How it was tested, as a count with its unit, marks that light one by one, and
+       the checks listed as they land. The last row is the honest one: what did not pass, and by how much. Type only.
+       The copy is a made-up example. -->
+  <div id="root" data-composition-id="count" data-width="1920" data-height="1080">
+    <div class="kicker">How it was tested</div>
+    <div id="ck-t">Twenty real incidents</div>
+    <div id="ck-s">Each one replayed, each one searched once</div>
+    <div id="ck-ticks"></div>
+    <div id="ck-big"><b>18<i>of</i>20</b><span>found first time</span></div>
+    <div id="ck-list">
+      <div id="ck-r1" class="ck-row"><em>PASS</em><span>Every answer links to its log line</span></div>
+      <div id="ck-r2" class="ck-row"><em>PASS</em><span>No answer from a service that was down</span></div>
+      <div id="ck-r3" class="ck-row"><em>PASS</em><span>Median time to answer under 2 s</span></div>
+      <div id="ck-r4" class="ck-row"><em>MISS</em><span>2 incidents needed a second search</span></div>
+    </div>
+  </div>
+  <script>
+    const ticks = document.getElementById("ck-ticks");
+    for (let i = 0; i < 20; i++) {
+      const t = document.createElement("div");
+      t.className = "ck-t"; t.id = "ck-t" + i; t.style.left = i * 34 + "px";
+      ticks.appendChild(t);
+    }
+    const tl = gsap.timeline({ paused: true });
+    // The heading is up first. Every cue is a word time of this scene's line minus the scene's start. Placeholders.
+    tl.fromTo("#ck-s", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 0.7);
+    // one mark each, lit one by one; all are lit when the voice says the count (20 marks here: change both 20s)
+    tl.to(Array.from({ length: 20 }, (_, i) => "#ck-t" + i), { backgroundColor: "#ffffff", duration: 0.1, stagger: 0.12, ease: "none" }, 1.1);
+    tl.fromTo("#ck-big", { opacity: 0, scale: 0.8, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 3.5);
+    ["#ck-r1", "#ck-r2", "#ck-r3", "#ck-r4"].forEach((id, i) =>
+      tl.fromTo(id, { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.28, ease: "expo.out" }, 1.3 + i * 0.5));
+    window.__timelines["count"] = tl;
+  </script>
+</template>

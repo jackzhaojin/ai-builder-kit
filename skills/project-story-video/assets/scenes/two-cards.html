@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .rl-panel { position: absolute; top: 80px; width: 840px; height: 690px; border-radius: 28px; padding: 44px 52px; opacity: 0; }
+    #rl-a { left: 90px; background: #1d1d1d; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+    #rl-b { left: 990px; background: #1d1d1d; box-shadow: 0 0 0 2px rgba(255, 75, 54, 0.55); }
+    .rl-tag { display: inline-block; padding: 8px 20px 10px; border-radius: 10px; font-weight: 800; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; }
+    #rl-a .rl-tag { background: #ffffff; color: #121212; }
+    #rl-b .rl-tag { background: #eb1000; color: #ffffff; }
+    .rl-h { margin: 18px 0 0; font-weight: 900; font-size: 92px; line-height: 1; letter-spacing: -0.04em; }
+    .rl-row { margin-top: 34px; opacity: 0; }
+    .rl-row b { display: block; font-weight: 800; font-size: 46px; line-height: 1.1; letter-spacing: -0.02em; }
+    .rl-row span { display: block; margin-top: 6px; font-weight: 400; font-size: 32px; line-height: 1.25; color: rgba(255, 255, 255, 0.72); }
+    #rl-sum { position: absolute; left: 0; top: 800px; width: 1920px; text-align: center; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; opacity: 0; }
+    #rl-sum i { font-style: normal; color: #ff4b36; }
+  </style>
+  <!-- HOW: WHAT IS REAL, WHAT IS NOT, about 11.5 s (two voice lines in one scene: name the second in the cut's line_scene).
+       Two cards, each row with its fact from the run's own report. The first card holds the middle until the second
+       arrives. Say on screen and in the voice what was simulated, replayed or made up. The copy is a made-up example. -->
+  <div id="root" data-composition-id="two-cards" data-width="1920" data-height="1080">
+    <div id="rl-a" class="rl-panel">
+      <span class="rl-tag">Real</span>
+      <div class="rl-h">The system</div>
+      <div id="rl-a1" class="rl-row"><b>The real index</b><span>40 services, 12 million lines</span></div>
+      <div id="rl-a2" class="rl-row"><b>The real search</b><span>the same build that is in the repo</span></div>
+      <div id="rl-a3" class="rl-row"><b>Running where you saw it</b><span>one laptop, no cluster</span></div>
+    </div>
+    <div id="rl-b" class="rl-panel">
+      <span class="rl-tag">Replayed</span>
+      <div class="rl-h">The outage</div>
+      <div id="rl-b1" class="rl-row"><b>The incident</b><span>recorded last spring, played back</span></div>
+      <div id="rl-b2" class="rl-row"><b>The traffic</b><span>replayed at its real pace</span></div>
+      <div id="rl-b3" class="rl-row"><b>The names in it</b><span>made up</span></div>
+    </div>
+    <div id="rl-sum">The outage was a recording. <i>The search was real.</i></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const rise = (id, t) => tl.fromTo(id, { opacity: 0, y: 26, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, t);
+    // Every cue is a word time of this scene's line(s) minus the scene's start. Placeholders: replace them.
+    // the first card is there from the first frame, so the cut never lands on an empty stage
+    tl.fromTo("#rl-a", { opacity: 1, x: 450, scale: 1.12 }, { opacity: 1, x: 450, scale: 1.06, duration: 0.5, ease: "expo.out" }, 0.0);
+    // it holds the middle while what is real is told; when the voice turns to what is not, it makes room
+    tl.to("#rl-a", { x: 0, scale: 1, duration: 0.45, ease: "power3.inOut" }, 5.85);
+    rise("#rl-a1", 1.9); rise("#rl-a2", 2.7); rise("#rl-a3", 4.2);
+    tl.fromTo("#rl-b", { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 6.05);
+    rise("#rl-b1", 6.5); rise("#rl-b2", 7.2); rise("#rl-b3", 7.9);
+    tl.fromTo("#rl-sum", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 8.7);
+    window.__timelines["two-cards"] = tl;
+  </script>
+</template>

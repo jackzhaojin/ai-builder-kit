@@ -1,0 +1,141 @@
+# film.json
+
+Everything about one film that is not code. It sits at the top of the film folder; every script reads
+it through `scripts/film.py` and none holds project data. `assets/film.example.json` is a small one to
+start from. Only `name` and `cuts` are required: everything else has a default. A key the scripts do
+not know is ignored, so a project can keep notes of its own in the file; a misspelled key is ignored
+too, and its default is used without a word.
+
+## Contents
+
+- [Top level](#top-level)
+- [cuts](#cuts)
+- [bar: the progress bar](#bar-the-progress-bar)
+- [voice](#voice)
+- [music and mix](#music-and-mix)
+- [captions](#captions)
+- [look](#look)
+- [footage](#footage)
+- [What the test gate reads](#what-the-test-gate-reads)
+
+## Top level
+
+| Key | Meaning | Default |
+|---|---|---|
+| `name` | Base name of the finished files: `renders/<name>.mp4` for the main cut, `renders/<name>-<cut>s.mp4` for the others | required |
+| `main` | The cut whose files carry no suffix | the first cut |
+| `fps`, `width`, `height` | The film's frame rate and size | 30, 1920, 1080 |
+| `note` | A comment written into every root page | none |
+| `cuts` | The film's cuts, by name | required |
+| `checks` | Path, from the film folder, of the project's own test checks (see [What the test gate reads](#what-the-test-gate-reads)) | none |
+| `work` | The folder, in the film folder, where the scripts keep what is not the film: stems, logs, sheets, test and deep-test reports. Keep it out of git | `.film` |
+
+## cuts
+
+`"cuts": {"90": {...}, "180": {...}}`. Name a cut by its length in seconds. A script takes the cut
+from its command line (`timeline.py 180`) and the main cut when none is named; `test.py`, `sheet.py`
+and the deep scripts find the cut from the length of the file they are given.
+
+| Key | Meaning |
+|---|---|
+| `total` | The cut's length in seconds |
+| `at` | `{line id: second}`: when each line's first word starts. The lines of the cut are the lines of `audio/lines.json` whose id is here, in the file's order |
+| `scenes` | `[[composition id, start, duration], ...]` in order. Starts are on the beat grid |
+| `segs` | `[[from, to], ...]`: the sections of the music bed, in seconds of the bed, in the order they play. A section that does not start where the last one ended is a join (40 ms crossfade) |
+| `note` | A comment written into this cut's root page |
+| `ceil` | The limiter's ceiling for this cut, when its render's true peak sat on the limit (default `mix.ceil`) |
+| `bar` | The progress bar, if the cut has one (below) |
+| `sheet` | `{scene id: second}` (or a list of seconds): the frame of each scene the contact sheet shows. Default: 62% into the scene |
+| `quiet` | `[[line before, line after, why], ...]`: pauses between lines that are meant to be long |
+| `line_scene` | `{line id: scene id}` for a line that is spoken in a scene with another id (two lines in one scene) |
+| `numbers` | Extra `{number: source}` for this cut only |
+
+## bar: the progress bar
+
+`roots.py` writes `compositions/progress-<cut>.html` from this and adds it to the root on its own
+track, over the scenes and under the captions.
+
+| Key | Meaning |
+|---|---|
+| `parts` | `[[label, first scene id], ...]`: each part starts with a scene and lasts until the next part's first scene; parts are as wide as they last |
+| `from` | The scene at whose start the bar appears (the contents scene). Default: the first scene |
+| `to` | The scene at whose start it is gone (the close). Default: the end |
+| `hide` | Scenes it is not drawn over (a scene that fills the frame with a light colour) |
+| `named` | Seconds into the `from` scene at which the voice names parts 2 to n: each label answers its name |
+
+## voice
+
+| Key | Meaning | Default |
+|---|---|---|
+| `voice_id` | The ElevenLabs voice | required for `vo.py` |
+| `voice_name` | Its name, for the README | none |
+| `model` | The speech model | `eleven_multilingual_v2` |
+| `output_format` | | `mp3_44100_128` |
+| `settings` | Passed as `voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` | the provider's |
+| `candidates`, `sample_lines` | `{name: voice id}` and line ids for `vo.py --sample NAME`, to try a voice before choosing | none |
+
+Each line is sent with its neighbours in `lines.json` as context, so a line voiced while it sits
+between the wrong neighbours may be read with the wrong rise or fall.
+
+## music and mix
+
+| Key | Meaning | Default |
+|---|---|---|
+| `music.file` | The bed | `audio/music_raw.mp3` |
+| `music.lead` | Seconds trimmed from the bed's start so its beats fall on the grid | 0 |
+| `music.beat` | The beat grid in seconds (0.5 at 120 BPM): scene seams and hard cuts sit on it | 0.5 |
+| `music.phrase` | The bed's phrase in seconds (8 at 120 BPM, 4/4, four bars): joins go from one phrase boundary to another | 8 |
+| `music.level` | The music's level where nobody speaks | 0.36 |
+| `music.duck` | How far it ducks under the voice (0.75 = down to a quarter) | 0.75 |
+| `music.crossfade` | Seconds of crossfade at a join | 0.04 |
+| `music.prompt`, `music.seconds` | For `music.py`, which makes a bed once: what it should sound like, and its length. Make the bed at least as long as the longest cut, or plan to play sections of it twice (`segs`) | none |
+| `mix.lufs` | Target loudness of the mix | -13.8 |
+| `mix.ceil` | The limiter's ceiling | 0.79 |
+| `mix.min_margin` | The least the voice must sit over the music, in dB, in any line | 9 |
+| `mix.window` | `[low, high]`: the loudness the finished file must measure, in LUFS | `[-15.0, -13.5]` |
+| `mix.true_peak` | The highest true peak the finished file may have, in dBTP | -1.0 |
+
+To find `lead`, look at where the bed's first hits fall and trim so that each lands on a multiple of
+`beat`. A beat that is also a frame boundary (0.5 s at 30 fps) lets every cut be on the beat and on a
+frame.
+
+## captions
+
+| Key | Meaning | Default |
+|---|---|---|
+| `max_chars` | A clause wider than this is split in two near its middle | 48 |
+| `min_show` | The least a caption stays on screen, in seconds | 1.5 |
+| `hold` | How long a caption stays after its last word when nothing follows at once | 0.45 |
+| `band` | `[top, height]` in px of the strip the captions sit in, where the gate looks for each one in the picture | `[922, 96]` |
+
+A caption is one clause of a line, split at its punctuation. A clause that would be on screen under
+`min_show` is joined to the next one (the last clause of a line to the one before it), and a caption
+wider than `max_chars` is then halved near its middle. A clause can be too short to stand alone and
+too wide once joined: `timeline.py` prints every caption under `min_show`, and the gate fails on one.
+Change the words or the punctuation, not the rule.
+
+## look
+
+`ground` and `ink` (the page's background and type colours), `font` (the CSS font family of the root,
+the captions and the bar's labels), `accent` (the bar's fill), `comment` (a comment for the root's
+CSS). Scenes carry their own styles; these are only what the generated pages need.
+
+## footage
+
+| Key | Meaning |
+|---|---|
+| `src` | The folder of recordings, as a path from the film folder (`../recordings`). They can be anywhere; they are read, never changed |
+| `files` | `{short name: file name}` |
+| `shots` | `{shot name: [file short name, source start, seconds on screen, speed, crop or null]}`, empty until the recordings exist and have been looked at; crop is `[x, y, w, h]` in the source's pixels. `cut.py` writes `assets/footage/<shot name>.mp4` at 30 fps with a keyframe every 10 frames |
+| `up` | `{shot name: width}`: enlarge a crop once, here, to the width it is shown at |
+| `stills` | `{name: [file in <src>/stills, [x, y, w, h]]}`: crops of still images |
+
+## What the test gate reads
+
+| Key | Meaning |
+|---|---|
+| `numbers` | `{"1,204": "where it comes from"}`: every number that appears in the scenes' own type. A number on screen that is not here fails the gate |
+| `heard_as` | Regular expressions for differences between the script and a speech model's transcript that are spellings of the same sounds (`"'forty' heard as '40'"`). A difference passes only if one matches. Add one only for a difference that came up |
+| `never_say` | `[{"pattern": "...", "why": "...", "flags": "i"}]`: wordings that must not be in the scenes, the script or the root. The pattern is run over the raw files (`compositions/*.html` of the cut, `audio/lines.json`, `index.html`), comments and markup included, so write it for the wording and not for a word that a class name could hold |
+| `min_type` | The smallest type size allowed in the scenes, the captions and the bar, in px (default 28) |
+| `checks` | The project's hook. The gate imports this file and calls `run(ctx)`; `ctx` has `here` (the film folder), `film` (this file, loaded), `cut`, `suffix` (what the cut's files carry, empty for the main cut), `mp4`, `out` (the folder the gate writes to), `words`, `lines`, `scenes`, `script`, and the functions `check(ok, text)` and `say(text)` |

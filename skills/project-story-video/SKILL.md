@@ -1,0 +1,263 @@
+---
+name: project-story-video
+description: >-
+  Tell the story of a software project as a short film (about 90 seconds to three and a half minutes,
+  1920x1080, captions burned in) in the order why, what, demo, how: the problem and why it matters, the
+  solution in three sentences, the real thing running, then how it was built and proved. Built from real
+  screen recordings with HyperFrames scenes, an ElevenLabs voiceover and a beat-locked music bed, driven
+  by one film.json, with a plan check, a test gate and a deeper pass on sound and motion. Use when the
+  user says "hype video", "promo", "teaser", "sizzle reel", "demo film", "submission video", "launch
+  video", "tell the story of my project", "make a video about what I built", "add a part to the video",
+  "make a longer cut", "add a progress bar", "test the video", or wants a new version of an earlier
+  film, a part added to a finished one, or a title, description and chapters for its upload. Use it even
+  when they only say they need to show or pitch a project to people who have never seen it, and when
+  there are no recordings yet (it plans the film and says what to record). Not for narrated slide decks
+  (podcast-slides-video) or a recorded click-through of one Playwright spec (playwright-demo-video).
+  A project may have its own video skill that holds its facts, footage and claims: read that one too.
+---
+
+# Tell a project's story as a short film
+
+A stranger gives a project film about ten seconds before deciding whether to keep watching, and has
+never seen the project. So the film answers their questions in the order they have them: why should I
+care, what is it, show me, and can I believe it. This skill is that order, the method that builds the
+film from real recordings, and the scripts that do the mechanical parts.
+
+Everything about one film that is not code lives in one file, `film.json`, in the film's own folder.
+The scripts here hold no project data. A project that makes more than one film keeps its facts (where
+the recordings are, what is true of them, what its owner wants) in a project skill of its own, which
+points back here for the how.
+
+## The story: why, what, demo, how
+
+| Beat | The viewer's question | About | What it is |
+|---|---|---|---|
+| Hook | What is this? | 5 s | One image of the real thing and two or three facts of it, nothing explained |
+| **Why** | Why should I care? | 8 to 12 s | The problem as the viewer has it, then the "what if" that turns it around |
+| **What** | So what is it? | 10 to 12 s | The name, and the solution in one to three sentences |
+| Contents | Where is this going? | up to 9 s | The parts that follow, named, and a progress bar that stays (films over two minutes, or fast ones) |
+| **Demo** | Show me | 25 to 75 s | The real thing, step by step, each step one line and one shot; then, in 10 to 15 s, why it matters |
+| **How** | Is this real? Will it hold? | 20 to 60 s | How it was built and proved: what is real, what was not, how it is tested, what failed or is untested |
+| Next | And then? | 0 to 25 s | Where to get it, or the plan, and at most one sentence of where it could go, said as a sketch |
+| Close | Who made this? | 10 s | The name, one line, the credit, where to find it |
+
+The four words in bold are the spine, and every film has all four. The others come and go with length:
+a 90 second film is hook, why, what, demo, one line of how, close; a two minute film adds a real "how";
+a three minute film has all eight.
+
+What makes this order work, and what breaks it:
+
+- **The problem comes before the name.** A name is an answer, and an answer to nothing is noise. Say
+  what is wrong today in the viewer's terms, then let the name arrive as the way out.
+- **The solution is said before it is shown.** Three plain sentences up front let a fast demo be fast.
+  Without them the viewer spends the demo working out what they are looking at.
+- **The demo is real.** Real recordings of the real thing, nothing staged, nothing composited to look
+  like one screen when it was two. Each line of the demo is about what is in its frame.
+- **"How" is where trust is won.** Say plainly what was real and what was not. If users, data or load
+  were simulated or replayed, say so on screen and in the voice. Show the honest limit: a count of what
+  went wrong, or what was not tested, reads better than "nothing failed", which nobody believes.
+- **A plan is not a promise and a sketch is not a product.** "If it is accepted", "maybe", "imagine",
+  "not built yet": keep the owner's hedges on screen and in the voice.
+- **Every number has a source.** A number goes into `film.json` (`numbers`) or the project's claims
+  with the file it was read from before it goes into a line or a scene. The test fails a number on
+  screen with no source.
+- **No "every", "first" or "only" unless it is measured.** Framings carry no figure of their own.
+
+The order is the fixed part. The pictures are not: each project needs its own image of its problem and
+its own shots. `references/story.md` has each beat in detail, how the beats bend for a library or a
+tool with no single climax, a worked skeleton, and the wording traps.
+
+## What you need
+
+| Tool | For | Notes |
+|---|---|---|
+| HyperFrames CLI | Scenes, snapshots, render, transcripts, beat tracking | `hyperframes` on Node 22 or newer. Use an installed launcher, not `npx`, so the version does not drift mid-film. Read its own skills or docs for the composition format |
+| ffmpeg and ffprobe | Cutting footage, measuring, sheets | `brew install ffmpeg` |
+| Python 3.9+ with numpy | The scripts here | `uv run <script>` installs numpy by itself (it needs the network the first time); plain `python3` works if numpy is there |
+| ElevenLabs API key | The voiceover (and a music bed, once) | `ELEVENLABS_API_KEY` in the environment or a `.env` in the film folder or above it. It is the only spend. Never print it. `scripts/eleven.py` says where it found the key, and calls nothing |
+| Recordings | The demo | Screen recordings of the project really running. This skill does not film them; when there are none yet it says what to record |
+| A music bed | The beat everything is cut to | Bring one (and the right to use it), or `scripts/music.py` makes one from `music.prompt` in `film.json` |
+| The network, at render time | The root page loads GSAP from a pinned CDN address, and the scenes name a font (Inter by default) | Install the font on the machine or declare it in the scenes; without the network, vendor GSAP beside the root |
+
+If a tool or the key is missing, stop and say so. Do not swap in another method: the film's files have
+to be reproducible.
+
+## The film folder
+
+```
+<film>/
+  film.json             everything about the film that is not code (references/film-json.md)
+  audio/lines.json      the script: [{"id": "why", "vo": "One sentence."}, ...] in spoken order
+  audio/vo/<id>.mp3     one voice clip per line, with its word timings in <id>.json
+  audio/music_raw.mp3   the music bed
+  compositions/         one HyperFrames scene per line; captions and the progress bar are generated
+  assets/footage/       the shots, cut from the recordings by cut.py
+  index.html            the root HyperFrames renders, written by roots.py for one cut at a time
+  renders/              finished files
+  .film/                the scripts' own work: stems, logs, sheets, reports (film.json "work" renames it)
+  README.md             script table, sources of every number, test results, what was not verified
+```
+
+Run every script from the film folder (or pass `--film DIR`): `python3 <this skill>/scripts/plan.py`.
+Start a new film by copying `assets/film.example.json` to `film.json` and `assets/lines.example.json`
+to `audio/lines.json` (when you rename its cut, change `main` too). The recordings can live anywhere:
+`footage.src` is their folder, as a path from the film folder. Films are large: keep the folder out of
+git and copy the finished files to wherever the owner keeps video masters.
+
+A film can have several **cuts** (a 90 s cut and a 3 minute cut, or a new version beside one that is
+already published). Each cut is a key in `film.json`, named by its length, with its own line times,
+scenes and music order; every file written for a cut but the main one carries its name (`mix-120.wav`).
+
+## When there are no recordings yet
+
+Plan first; it costs nothing and it tells the owner exactly what to record.
+
+1. Write the script and the cut in `film.json`, with scene lengths from the budget in
+   `references/story.md` and line starts a tenth of a second or more into each scene. Until the voice
+   exists every cue is an estimate at about 2.9 words a second: say so in the scenes' comments.
+2. `scripts/plan.py [cut]` checks the plan with no key and no footage: the scenes tile the cut on the
+   beat grid, each line can be spoken in its scene (WRONG over 3.1 words a second, TO DO when it is
+   tight), the music covers the cut, the bar's parts exist, and it lists what is still to make. Work
+   until nothing is wrong and no line is tight. Leave `footage.shots` empty until recordings exist.
+3. Give the owner a recording list in the README: for each recording, what to do on screen, for how
+   long, and which lines it serves. `references/recording.md` has what makes a recording usable.
+4. Set up the scenes you can from `assets/scenes/`, and stop before the voice: the owner reads the
+   script first. The voice is the only spend, and a reworded line is a new clip.
+
+## The method
+
+Work in this order. The order matters because each step fixes something the next one measures.
+
+1. **Look at the footage.** `scripts/look.py NAME FILE START STEP COUNT [WIDTH] [COLS] [crop=w:h:x:y]`
+   makes contact sheets: the whole recording coarsely, then every moment you may use, frame by frame.
+   Find where each thing really is on screen, to the tenth of a second. Screens fade in: check a
+   clip's first frames.
+2. **Write the script** in `audio/lines.json`, one line per scene, in the story's order. Check every
+   claim against its source before any voice is made. Read each new line beside its neighbours: the
+   same phrase three times in ten seconds is heard as a stutter. Then `scripts/plan.py`.
+3. **Music, once per project.** Bring a bed or make one (`scripts/music.py`). Find where its beats
+   fall and set `music.lead` so they land on the grid, and learn its shape (where it breaks down,
+   where it drops, where it ends): the film is cut to it. `references/versions.md`, "Length comes from
+   the music".
+4. **Voice.** `scripts/vo.py` makes the clips that are missing (`--dry-run` lists them and calls
+   nothing). Then transcribe them and read the words. To say a line again, move its two files aside
+   first. A clip the owner has approved is never made again: a line said another way gets a new id.
+5. **Mix and timings.** Set each line's start in the cut's `at`, then `scripts/timeline.py [cut]`
+   writes the mix, the word times, the `.srt` and the captions scene. It puts the music's beats on the
+   beat grid, ducks the music under each line, and takes the mix to about -14 LUFS under a limiter.
+   Let the voice decide the lengths: voice first, measure, then lay out scenes.
+6. **Cut the footage.** Shots in `film.json` (`footage.shots`), then `scripts/cut.py [name ...]`.
+   Speed-ups and crops are baked in. `scripts/clips.py` shows the first, middle and last frame of each.
+7. **Scenes.** One composition per line in `compositions/`, with every cue taken from the line's word
+   times minus the scene's start. `scripts/roots.py [cut]` writes `index.html` and, if the cut has a
+   `bar`, the progress bar. `references/scenes.md` has the patterns and the look rules; `assets/scenes/`
+   has ten starting points.
+8. **Check, snapshot, render.** `hyperframes check --json` until there is no error and no warning in
+   layout, contrast, runtime or craft. `hyperframes snapshot --at t1,t2,... --no-end -o <dir>` and look
+   at every scene before rendering. Then render in the background:
+   `hyperframes render -o renders/<name>.mp4 -q delivery --video-frame-format png` (under `caffeinate -i`
+   on a Mac).
+9. **Test.** `scripts/timeline.py [cut] --stems > .film/timeline-<cut>.log`, then
+   `scripts/test.py renders/<name>.mp4`. It is the gate: frames, captions against the script and a
+   transcript, numbers against their sources, type sizes, loudness and the voice over the music, the
+   music's joins, cuts on the beat, the progress bar against the clock, the file itself, and the
+   project's own checks. Then look at every sheet it writes. `references/testing.md` has what each
+   check tells you.
+10. **Fix, render, test again.** Any fix means a new render, a new run and a new look. One clean pass
+    with nothing found is the bar, for each cut.
+11. **The deeper pass**, before the film goes to its owner: `scripts/deep_frames.py`, `deep_audio.py`
+    and `deep_sync.py` measure what an agent cannot hear or watch. See below.
+12. **Hand over.** `scripts/sheet.py renders/<name>.mp4`, a phone copy, a README, the files where the
+    owner keeps them, and a message that leads with the link. `references/handover.md`.
+13. **Upload only when the owner says to, naming who can see it.** `references/handover.md` has the
+    title, description, chapters and tags.
+
+## What makes it look right
+
+- **Captions own the bottom.** The caption pill sits low; keep every window above it. The 56 px under
+  it are the progress bar's.
+- **Windows on a dark stage.** Recordings read as screens when they sit in a frame on a dark ground: a
+  phone in a bezel, a desktop or a terminal in a window.
+- **Crop to what the line is about**, never through a line of text.
+- **Show a speed-up as one**: a small note beside the window ("Ten minutes, 30x").
+- **Cuts on beats, moves across them.** Scene seams on the beat grid; text lands on its spoken word.
+- **On-screen text needs time**: about half a second plus 0.3 s a word. Captions stay 1.5 s or more:
+  the timeline joins a short clause to its neighbour and halves a caption that is too wide, and a
+  clause can be too short to stand alone and too wide once joined. When the timeline prints a short
+  caption, change the words or the punctuation, not the rule.
+- **No empty stage.** A scene's first frame already has something on it, and nothing leaves half the
+  frame empty for seconds.
+- **A voice line starts inside its scene**, a tenth of a second or more after the cut.
+- **Enlarge once, when cutting**, never by stretching in the browser. Past about 2x it is soft.
+- **Nothing private on screen**: no key, token, account id, dashboard of an account, or home path.
+  Diagrams and log lines are set again in the film's own type, not shown as shrunk screenshots.
+
+## Changing a finished film
+
+Films get feedback, and feedback arrives as "add this", not "start over". Treat what the owner has
+approved as fixed, and prove it stayed fixed.
+
+- **A published file is never rendered over.** A new render is not byte for byte the same. A change is
+  a new cut with a new name and a new version label.
+- **A line said another way gets a new id**, and the old clip stays, so every older cut still comes
+  out byte for byte (compare md5 before and after: mix, captions, words, root).
+- **Add by the music's phrases.** A new part is one or two phrases long, and the bed plays a phrase
+  again or plays on, so every later scene keeps its bar. Put the join under a word.
+- **Prove what did not change**: frame by frame against the last cut, shifted, with any overlay's
+  strip cropped off.
+
+`references/versions.md` has the whole procedure and what it taught.
+
+## The deeper pass
+
+An agent cannot hear, and sees a film as frames, not motion. It can measure everything a listener or
+a viewer would notice, say what each test can and cannot tell, and cut the owner's own listening down
+to the minute that is new. Run it on the delivered file and change nothing while testing.
+
+- `scripts/deep_frames.py <mp4> [--ref <last film> --shift S --from A --to B]`: every frame for
+  single-frame flashes, jumps off the beat and stillness; the progress bar on every frame; each
+  caption word against the voice; and all of it against the last film at the same moments, so a quirk
+  of the footage is not reported as new.
+- `scripts/deep_audio.py <mp4> [--ref <last film> --shared ... --new <line ids>]`: how much of the
+  sound is the last film's, sample for sample; the new voice clips against the old ones as numbers
+  (pace, level, pitch, brightness, pauses); the music's joins on the music alone; pictures of the sound.
+- `scripts/deep_sync.py <mp4>`: each voice clip found in the finished sound, the streams and
+  keyframes, flashes.
+- Also: several local speech models on each new clip and on the mix; strips of every new animation
+  and five frames across every cut, looked at; the file played to the end in a real browser.
+
+Then say what is still for a person, and make it short for them: how the new lines are said, whether
+a turn of the music feels right. Cut a reel of only the stretches with new sound. `references/testing.md`.
+
+## Handing over
+
+- **Lead with the link** to the film, and a copy small enough for a phone. Then what is new, whether
+  it is published, and whether anything needs the owner.
+- **Then what they have not seen**: wording you chose for them (a title, a description), a choice
+  between two readings of their words, anything loosened or gone wrong. It goes above the proof.
+- **Then the proof, short**: counts and hashes.
+- **Quote the owner** where their words decided something. Spoken or dictated requests are not text:
+  read for the sense, mark a corrected word, and do not stop to ask about a phrase that changes nothing.
+- **Never publish on a guess.** An upload needs the owner's own words and who can see it. When they
+  say "upload" with no visibility, prepare the least public one and have their word first.
+
+## A project's own video skill
+
+When a project will have more than one film, give it a small skill of its own beside its code. It
+depends on this one and holds only what is true of that project:
+
+- what its owner wants from these films, in their words, and what they have already approved;
+- where the recordings are, and what is true of them (who is in them, what was simulated);
+- `film.json` and `lines.json` of the newest film, its scenes, and a table of films, cuts and where
+  each is published;
+- `claims.py`: every number and claim with the file it is read from, and `checks.py`: the project's
+  own test checks, which `scripts/test.py` runs when `film.json` names it (`"checks": "checks.py"`);
+- where finished files go, and how uploads are done there.
+
+State the dependency in its description and its first paragraph ("read `project-story-video` first").
+Keep the two apart on purpose: this skill is public and holds no project's facts.
+
+## What cannot be checked
+
+The sound cannot be heard and motion cannot be watched. Say so in the README and in the hand-over,
+say what was measured instead, and name the seconds the owner should listen at.

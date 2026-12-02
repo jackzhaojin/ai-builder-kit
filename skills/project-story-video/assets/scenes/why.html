@@ -1,0 +1,111 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .kicker { position: absolute; left: 90px; top: 62px; font-weight: 700; font-size: 32px; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4b36; }
+    .sp-t { position: absolute; left: 90px; top: 104px; font-weight: 900; font-size: 92px; line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap; }
+    .sp-t i { font-style: normal; color: #ff4b36; }
+    #sp-grid { position: absolute; left: 90px; top: 290px; width: 950px; height: 456px; }
+    .sp-m { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #2c2c2c; }
+    .sp-d { position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: #ff4b36; opacity: 0; }
+    .sp-n { position: absolute; left: 90px; top: 770px; font-weight: 700; font-size: 38px; letter-spacing: -0.01em; color: rgba(255, 255, 255, 0.88); white-space: nowrap; }
+    .sp-n i { font-style: normal; color: #ff4b36; }
+    /* the page: one sheet, on the right */
+    #sp-page { position: absolute; left: 1150px; top: 290px; width: 680px; height: 456px; border-radius: 18px; background: #f1f1f1; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); overflow: hidden; }
+    #sp-ph { position: absolute; left: 44px; top: 30px; font-weight: 800; font-size: 32px; letter-spacing: -0.01em; color: #1a1a1a; }
+    .sp-l { position: absolute; left: 44px; height: 18px; border-radius: 9px; background: #1a1a1a; transform-origin: left center; }
+    #sp-one { background: #eb1000; }
+    .sp-pn { position: absolute; left: 1150px; top: 770px; width: 680px; font-weight: 700; font-size: 38px; letter-spacing: -0.01em; white-space: nowrap; }
+    .sp-pn i { font-style: normal; color: #ff4b36; }
+  </style>
+  <!-- WHY, about 9.5 s. The problem as a picture with one thing wrong in it (many marks that each hold something, one page with
+       one slow line), then the what-if: the kicker and title change, light crosses the marks to the page, its lines
+       arrive in a heap and are set in order. Type and marks only, no footage. The copy is a made-up example. -->
+  <div id="root" data-composition-id="why" data-width="1920" data-height="1080">
+    <div id="sp-k1" class="kicker">The problem</div>
+    <div id="sp-k2" class="kicker">What if</div>
+    <div id="sp-t1" class="sp-t">The answer is <i>in the logs.</i></div>
+    <div id="sp-t2" class="sp-t">What if <i>one search</i> read them all?</div>
+    <div id="sp-grid"></div>
+    <div id="sp-n1" class="sp-n">Spread across forty services.</div>
+    <div id="sp-n2" class="sp-n">One question, <i>in plain words.</i></div>
+    <div id="sp-page">
+      <div id="sp-ph">One page</div>
+      <div id="sp-one" class="sp-l" style="top: 96px; width: 300px"></div>
+      <div id="sp-lines"></div>
+    </div>
+    <div id="sp-p1" class="sp-pn">One engineer. <span style="color: rgba(255, 255, 255, 0.6)">One service at a time.</span></div>
+    <div id="sp-p2" class="sp-pn"><i>The search</i> does the rest.</div>
+    <div id="sp-dots"></div>
+  </div>
+  <script>
+    // a fixed sequence instead of Math.random, so every render draws the same frame
+    let seed = 20261201;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    const grid = document.getElementById("sp-grid");
+    for (let i = 0; i < 300; i++) {
+      const m = document.createElement("div");
+      m.className = "sp-m"; m.id = "sp-m" + i;
+      m.style.left = (i % 25) * 38 + "px"; m.style.top = Math.floor(i / 25) * 38 + "px";
+      grid.appendChild(m);
+    }
+    // the page's lines: where each one lands when it arrives (a heap), and where it is set in order
+    const lines = document.getElementById("sp-lines");
+    const ROWS = 9, W = [560, 592, 540, 580, 470, 592, 556, 584, 380];
+    const heap = [];
+    for (let r = 0; r < ROWS; r++) {
+      const l = document.createElement("div");
+      l.className = "sp-l"; l.id = "sp-l" + r;
+      l.style.top = 96 + r * 38 + "px"; l.style.width = W[r] + "px";
+      lines.appendChild(l);
+      heap.push({ x: Math.round(rnd() * 90 - 20), y: Math.round(rnd() * 36 - 18), rot: +(rnd() * 9 - 4.5).toFixed(2), w: +(0.45 + rnd() * 0.45).toFixed(2) });
+    }
+    // on their way: 36 dots, each from a mark of its own to a line of the page
+    const dots = document.getElementById("sp-dots");
+    const flights = [];
+    for (let k = 0; k < 36; k++) {
+      const d = document.createElement("div");
+      d.className = "sp-d"; d.id = "sp-d" + k;
+      dots.appendChild(d);
+      const i = Math.floor(rnd() * 300), r = k % ROWS;
+      flights.push({ id: "#sp-d" + k, x0: 90 + (i % 25) * 38 + 7, y0: 290 + Math.floor(i / 25) * 38 + 7, x1: 1150 + 44 + Math.round(rnd() * 520), y1: 290 + 96 + r * 38 + 2, col: i % 25 });
+    }
+    const tl = gsap.timeline({ paused: true });
+    // Every cue below is a word time of this scene's line (audio/words.json) minus the scene's start. These are
+    // placeholders: replace them with your line's own times.
+    tl.fromTo("#sp-t1", { opacity: 1, x: -24 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 0.0);
+    tl.set(["#sp-k2", "#sp-t2", "#sp-n1", "#sp-n2", "#sp-p2"], { opacity: 0 }, 0.0);
+    tl.set(".sp-l:not(#sp-one)", { opacity: 0 }, 0.0);
+    // one line, written slowly, while the many hold everything else
+    tl.fromTo("#sp-one", { scaleX: 0.04 }, { scaleX: 1, duration: 3.9, ease: "none" }, 0.0);
+    // every mark holds something: they light in no order as the first sentence is said
+    const order = Array.from({ length: 300 }, (_, i) => i).map((i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map((p) => "#sp-m" + p[1]);
+    tl.to(order, { backgroundColor: "#8f8f8f", duration: 0.2, stagger: 2.3 / 299, ease: "none" }, 1.2);
+    tl.fromTo("#sp-n1", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 2.0);
+    // the what-if: the kicker, the title and the two small lines change, and the many send what they hold
+    tl.to(["#sp-k1", "#sp-t1", "#sp-n1", "#sp-p1"], { opacity: 0, duration: 0.15, ease: "power2.in" }, 3.95);
+    tl.to(["#sp-k2", "#sp-t2"], { opacity: 1, duration: 0.18, ease: "power4.out" }, 4.13);
+    tl.to("#sp-one", { backgroundColor: "#1a1a1a", duration: 0.3 }, 4.5);
+    // a wave of light across the marks, column by column, towards the page
+    for (let c = 0; c < 25; c++) {
+      const col = Array.from({ length: 12 }, (_, r) => "#sp-m" + (r * 25 + c));
+      tl.to(col, { backgroundColor: "#ffffff", duration: 0.16, ease: "none" }, 4.5 + c * 0.05);
+    }
+    flights.forEach((f, k) => {
+      const t = 4.55 + f.col * 0.05 + (k % 4) * 0.07;
+      tl.fromTo(f.id, { x: f.x0, y: f.y0, opacity: 0, scale: 1 }, { opacity: 1, duration: 0.06 }, t);
+      tl.to(f.id, { x: f.x1, y: f.y1, duration: 0.5, ease: "power2.in" }, t + 0.04);
+      tl.to(f.id, { opacity: 0, scale: 0.4, duration: 0.08 }, t + 0.52);
+    });
+    tl.fromTo("#sp-n2", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 5.25);
+    // the lines arrive in a heap as the ideas land
+    heap.forEach((h, r) => {
+      if (r === 0) { tl.set("#sp-one", { opacity: 0 }, 5.2); }
+      tl.fromTo("#sp-l" + r, { opacity: 0, x: h.x, y: h.y, rotation: h.rot, scaleX: h.w * 0.5 }, { opacity: 1, scaleX: h.w, duration: 0.22, ease: "power3.out" }, 5.2 + r * 0.1);
+    });
+    // on the last clause every line is set in its place, top to bottom, and the first becomes the headline
+    heap.forEach((h, r) => tl.to("#sp-l" + r, { x: 0, y: 0, rotation: 0, scaleX: 1, duration: 0.4, ease: "expo.out" }, 6.8 + r * 0.06));
+    tl.to("#sp-l0", { backgroundColor: "#eb1000", height: 26, duration: 0.3, ease: "power2.out" }, 6.8);
+    tl.fromTo("#sp-p2", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 6.5);
+    window.__timelines["why"] = tl;
+  </script>
+</template>

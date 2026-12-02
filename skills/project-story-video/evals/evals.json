@@ -1,0 +1,23 @@
+{
+  "skill_name": "project-story-video",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I built an open source log viewer (repo is ~/dev/harbor) and I'm posting it on Hacker News next week. I've got three screen recordings in ~/dev/harbor/recordings/ (search.mp4, trace.mp4, outage-replay.mp4, each about 4 minutes). Can you make me a video for the launch post, around two minutes? People who see it won't know what it is. Don't spend anything yet, just get it planned and set up so I can look at the script before you make the voice.",
+      "expected_output": "A film folder with film.json and audio/lines.json for one cut of about two minutes, the script in the order hook, why (problem then what-if), what (the solution in at most three sentences, name arriving after the problem), demo steps tied to moments found in the recordings with look.py contact sheets, a 'how it was built and proved' beat that says what was real and what was replayed, and a close; a script of about 250 words (about two words a second over the whole film) checked with plan.py until the plan holds together; every number given a source or left out; no voice made and no render started; a list of what is needed next (ElevenLabs key, a music bed, the HyperFrames CLI).",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "the video looks really good. one thing a friend said: say the problem before you say the name, like 10 seconds on why anyone should care. don't redo anything else pls. btw the current one is already up on youtube",
+      "expected_output": "A new cut beside the published file, never rendered over it: the published master hashed before and after; a new line with a new id for the problem and the what-if placed after the hook and before the name; its length set by the voice and rounded to whole phrases of the music, with the music join under a word; every later line and scene shifted by that amount; older cuts shown to regenerate byte for byte; the new cut tested with the gate and compared frame by frame with the old one over the shared stretch; a new version label; no upload without being asked.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "can you test the new cut as much as you possibly can? i haven't listened to it and i'm about to send it to my boss. sound, motion, everything",
+      "expected_output": "The delivered file tested as it is with deep_frames.py, deep_audio.py and deep_sync.py plus several local speech models, every watch sheet and full-size frame looked at, strips of the new animations and of every cut, the file played in a browser; a report that says for each test what it can and cannot tell, lists findings with whether each is new or already in the published film, states plainly that the agent cannot hear, names the seconds still worth a listen and provides a short reel of only the new sound; nothing rendered again unless a real defect was found; local tools only.",
+      "files": []
+    }
+  ]
+}

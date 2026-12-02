@@ -1,0 +1,219 @@
+{
+ "name": "harbor-story",
+ "main": "88",
+ "fps": 30,
+ "note": "A made-up example: Harbor, a log viewer. Replace everything.",
+ "look": {
+  "ground": "#121212",
+  "ink": "#ffffff",
+  "font": "\"Inter\", sans-serif",
+  "accent": "#ff4b36"
+ },
+ "voice": {
+  "voice_name": "your voice",
+  "voice_id": "YOUR_ELEVENLABS_VOICE_ID",
+  "model": "eleven_multilingual_v2",
+  "settings": {
+   "stability": 0.32,
+   "similarity_boost": 0.8,
+   "style": 0.55,
+   "use_speaker_boost": true,
+   "speed": 1.08
+  }
+ },
+ "music": {
+  "file": "audio/music_raw.mp3",
+  "lead": 0.0,
+  "beat": 0.5,
+  "phrase": 8,
+  "prompt": "Instrumental, upbeat and confident, 120 BPM, four on the floor. Opens straight away, a short breakdown near the middle, a big drop for the finale, one final hit and a short ring out. No vocals.",
+  "seconds": 90
+ },
+ "mix": {
+  "lufs": -13.8,
+  "ceil": 0.79,
+  "min_margin": 9
+ },
+ "captions": {
+  "max_chars": 48,
+  "min_show": 1.5,
+  "hold": 0.45
+ },
+ "min_type": 28,
+ "numbers": {
+  "40": "services in the replayed incident, recordings/outage-replay.mp4 at 0:12",
+  "2": "seconds from search to answer, timed on recordings/search.mp4; and the incidents not found on the first search, tests/replay-report.json",
+  "01": "step number",
+  "02": "step number",
+  "03": "step number",
+  "20": "replayed incidents, tests/replay-report.json",
+  "18": "found on the first search, tests/replay-report.json"
+ },
+ "heard_as": [
+  "'forty' heard as '40'",
+  "'twenty' heard as '20'",
+  "'eighteen' heard as '18'"
+ ],
+ "never_say": [
+  {
+   "pattern": "nothing failed|zero failures",
+   "why": "two incidents were not found on the first search, and the film says so",
+   "flags": "i"
+  }
+ ],
+ "cuts": {
+  "88": {
+   "total": 88,
+   "note": "88 s at 120 BPM: why and what 4.5-24.5 s, the demo 24.5-48 s, how it was proved 48-68 s, a sketch, the close at 76.5 s.",
+   "at": {
+    "hook": 0.35,
+    "why": 4.65,
+    "what": 14.15,
+    "ask": 24.65,
+    "search": 29.15,
+    "answer": 35.15,
+    "matters": 42.65,
+    "real": 48.15,
+    "tests": 56.15,
+    "sketch": 68.15,
+    "close": 76.9
+   },
+   "scenes": [
+    [
+     "hook",
+     0,
+     4.5
+    ],
+    [
+     "why",
+     4.5,
+     9.5
+    ],
+    [
+     "what",
+     14,
+     10.5
+    ],
+    [
+     "ask",
+     24.5,
+     4.5
+    ],
+    [
+     "search",
+     29,
+     6
+    ],
+    [
+     "answer",
+     35,
+     7.5
+    ],
+    [
+     "matters",
+     42.5,
+     5.5
+    ],
+    [
+     "real",
+     48,
+     8
+    ],
+    [
+     "tests",
+     56,
+     12
+    ],
+    [
+     "sketch",
+     68,
+     8.5
+    ],
+    [
+     "close",
+     76.5,
+     11.5
+    ]
+   ],
+   "segs": [
+    [
+     0,
+     88
+    ]
+   ],
+   "bar": {
+    "parts": [
+     [
+      "The idea",
+      "hook"
+     ],
+     [
+      "How it works",
+      "ask"
+     ],
+     [
+      "Is it real?",
+      "real"
+     ],
+     [
+      "What's next",
+      "sketch"
+     ]
+    ],
+    "from": "ask",
+    "to": "close",
+    "hide": [],
+    "named": []
+   }
+  }
+ },
+ "footage": {
+  "src": "../recordings",
+  "files": {
+   "SEARCH": "search.mp4",
+   "TRACE": "trace.mp4",
+   "OUTAGE": "outage-replay.mp4"
+  },
+  "up": {},
+  "shots": {
+   "ask-typing": [
+    "SEARCH",
+    12.0,
+    4.6,
+    1,
+    null
+   ],
+   "search-fanout": [
+    "SEARCH",
+    18.5,
+    6.1,
+    1,
+    [
+     0,
+     120,
+     1920,
+     760
+    ]
+   ],
+   "answer-line": [
+    "OUTAGE",
+    41.0,
+    7.6,
+    1,
+    null
+   ],
+   "answer-trace": [
+    "TRACE",
+    9.0,
+    7.6,
+    2,
+    [
+     640,
+     0,
+     1280,
+     1080
+    ]
+   ]
+  }
+ }
+}

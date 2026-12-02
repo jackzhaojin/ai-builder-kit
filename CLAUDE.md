@@ -94,6 +94,21 @@ Each run creates a timestamped folder with manifests, template copy, and `output
 
 Requires ffmpeg/ffprobe (`brew install ffmpeg`), Node.js 18+, and a target web project with Playwright installed. Voiceover needs `ELEVENLABS_API_KEY`. Pipeline scripts are zero-dependency Node (`node --check skills/playwright-demo-video/scripts/*.mjs` to syntax-check). Demo output goes in the target project, not this repo.
 
+### Testing project-story-video
+
+Requires the HyperFrames CLI (`hyperframes`, Node 22+), ffmpeg/ffprobe and Python 3.9+ with numpy (or `uv`, which reads each script's inline metadata). The voiceover needs `ELEVENLABS_API_KEY`; nothing else spends. The scripts hold no project data: everything comes from a `film.json` in the film folder, and they run with that folder as the current directory. A smoke test that needs no voice, footage or key:
+
+```bash
+mkdir -p local-only/story/audio && cd local-only/story
+cp ../../skills/project-story-video/assets/film.example.json film.json
+cp ../../skills/project-story-video/assets/lines.example.json audio/lines.json
+python3 ../../skills/project-story-video/scripts/plan.py         # checks the plan: scenes on the beat grid, every line in its scene
+python3 ../../skills/project-story-video/scripts/roots.py        # writes index.html and the progress bar
+python3 ../../skills/project-story-video/scripts/vo.py --dry-run # lists the clips it would make, calls nothing
+```
+
+The scripts were split out of a real film's own scripts and proven against it: with that film's `film.json` they rewrote its seven cuts byte for byte (mix, captions, word times, root, progress bar) and its test gate reported the same values. That film is private, so it is not in this repo. When changing `timeline.py`, `roots.py` or `test.py`, keep their output formats: the gate reads the timeline's printed "music splice at ..." lines and the markup of the generated captions and bar. Never put a film's facts into the skill: it is public, and a project's facts belong in that project's own video skill.
+
 ## Release checklist
 
 1. Edit the skill. Keep `SKILL.md` under 500 lines; move detail to `references/`.

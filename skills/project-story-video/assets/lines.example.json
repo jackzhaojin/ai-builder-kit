@@ -1,0 +1,46 @@
+[
+ {
+  "id": "hook",
+  "vo": "Forty services. One window. Two seconds."
+ },
+ {
+  "id": "why",
+  "vo": "The answer is already in your logs, spread across forty services. What if one search read them all, and showed you the line that matters?"
+ },
+ {
+  "id": "what",
+  "vo": "This is Harbor: one window onto every log. You ask in plain words. It searches every service and puts the answer on one page."
+ },
+ {
+  "id": "ask",
+  "vo": "Type the question the way you would say it."
+ },
+ {
+  "id": "search",
+  "vo": "Harbor reads every service at once, and ranks what it finds."
+ },
+ {
+  "id": "answer",
+  "vo": "Two seconds later: the one line that started the outage, and the trace behind it."
+ },
+ {
+  "id": "matters",
+  "vo": "So the person on call starts from the answer, not from forty tabs."
+ },
+ {
+  "id": "real",
+  "vo": "Is it real? The system is. The outage on screen was replayed from a recording."
+ },
+ {
+  "id": "tests",
+  "vo": "Twenty replayed incidents. Eighteen found on the first search. The other two are in the README."
+ },
+ {
+  "id": "sketch",
+  "vo": "Imagine a whole company's logs, not one team's: the same search, a bigger haystack."
+ },
+ {
+  "id": "close",
+  "vo": "Harbor. Every log. One window. One answer."
+ }
+]

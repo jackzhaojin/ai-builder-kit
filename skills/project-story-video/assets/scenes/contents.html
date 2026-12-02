@@ -1,0 +1,38 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .kicker { position: absolute; left: 90px; top: 62px; font-weight: 700; font-size: 32px; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4b36; }
+    #ct-t { position: absolute; left: 90px; top: 104px; font-weight: 900; font-size: 92px; line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap; }
+    #ct-t i { font-style: normal; color: #ff4b36; }
+    .ct-r { position: absolute; left: 90px; width: 1740px; height: 104px; display: flex; align-items: center; border-top: 2px solid rgba(255, 255, 255, 0.14); }
+    .ct-n { width: 92px; font-weight: 900; font-size: 60px; letter-spacing: -0.03em; color: #ff4b36; }
+    .ct-h { width: 640px; font-weight: 800; font-size: 60px; letter-spacing: -0.03em; white-space: nowrap; }
+    .ct-d { font-weight: 600; font-size: 36px; letter-spacing: -0.01em; color: rgba(255, 255, 255, 0.72); white-space: nowrap; }
+  </style>
+  <!-- CONTENTS, about 9 s. The parts of the film, before the demo starts: each row lit as the voice names it. The same names
+       are the labels of the progress bar that comes up under this scene (compositions/progress-<cut>.html, written
+       by roots.py from the cut's bar in film.json). The copy is a made-up example. -->
+  <div id="root" data-composition-id="contents" data-width="1920" data-height="1080">
+    <div class="kicker">Coming up</div>
+    <div id="ct-t">Five parts. <i>Follow the bar below.</i></div>
+    <div id="ct-r1" class="ct-r" style="top: 262px"><span class="ct-n">1</span><span class="ct-h">How it works</span><span class="ct-d">Ask, search, trace, answer</span></div>
+    <div id="ct-r2" class="ct-r" style="top: 366px"><span class="ct-n">2</span><span class="ct-h">A real outage</span><span class="ct-d">Two seconds to the line that matters</span></div>
+    <div id="ct-r3" class="ct-r" style="top: 470px"><span class="ct-n">3</span><span class="ct-h">Is it real?</span><span class="ct-d">What ran, what was replayed, the checks</span></div>
+    <div id="ct-r4" class="ct-r" style="top: 574px"><span class="ct-n">4</span><span class="ct-h">How it's built</span><span class="ct-d">One index, forty collectors</span></div>
+    <div id="ct-r5" class="ct-r" style="top: 678px"><span class="ct-n">5</span><span class="ct-h">What's next</span><span class="ct-d">The plan, and where it could go</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ct-t", { opacity: 1, x: -24 }, { opacity: 1, x: 0, duration: 0.3, ease: "expo.out" }, 0.0);
+    // all five rows are there from the first frame, their numbers and names dim; each lights when the voice names it
+    // (what each part holds is readable from the start, so the last row has its time too).
+    // The five times are when the voice names each part (word times of this scene's line minus the scene's start).
+    // Placeholders: replace them, and give the same five to the cut's bar.named in film.json.
+    tl.set(".ct-n, .ct-h", { opacity: 0.3 }, 0.0);
+    [1.33, 2.77, 4.75, 6.34, 7.55].forEach((t, i) => {
+      tl.to("#ct-r" + (i + 1) + " .ct-n, #ct-r" + (i + 1) + " .ct-h", { opacity: 1, duration: 0.16, ease: "power4.out" }, t);
+      tl.fromTo("#ct-r" + (i + 1) + " .ct-h", { x: -14 }, { x: 0, duration: 0.3, ease: "expo.out" }, t);
+    });
+    window.__timelines["contents"] = tl;
+  </script>
+</template>

@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["numpy"]
+# ///
+"""Test a finished render, as the gate before it is called done. Everything is measured on the MP4 itself.
+
+  python3 <skill>/scripts/test.py renders/<file>.mp4 [--copy <another copy of the file>] [--film DIR]
+
+Run it from the film folder (or pass --film DIR). The cut is found from the file's length. Nothing about a
+particular film is in this script: it reads film.json, and after its own sections it calls the film's own checks,
+if film.json names them ("checks": "checks.py", a path relative to the film folder, with a run(ctx) function).
+
+Run the timeline script with --stems for the cut first, with its output kept in .film/timeline-<cut>.log:
+the audio test reads the two stems as they sit in the mix, and the measurements of the music's joins from that log.
+
+What it reads from film.json, beside what the build scripts already use (see references/film-json.md):
+  numbers      {"1,204": "where it comes from"}: every number the scenes show in their own type needs an entry;
+               a cut's own "numbers" adds to them or says more for that cut
+  heard_as     [regular expression, ...]: accepted differences between the script and the transcript of the render,
+               each matched against a line of the form 'script words' heard as 'transcript words' (lower case,
+               no punctuation); a difference no pattern matches fails
+  never_say    [{"pattern": regular expression, "why": the check's text, "flags": "i" or ""}]: wordings that must
+               not be in the compositions, audio/lines.json or index.html
+  min_type     smallest type size in px (default 28) in the cut's scenes, the captions and the progress bar
+  mix          min_margin: dB the voice must be over the music in every line (default 9); window: [low, high] LUFS
+               of the finished file (default [-15.0, -13.5]); true_peak: highest true peak in dBTP (default -1.0)
+  captions     band: [top, height] in px of the strip the captions sit in (default [922, 96] at 1080p)
+  checks       the film's own checks, called after the sections below
+  per cut      quiet: [[line before, line after, why]], the long gaps between two lines that are meant;
+               line_scene: {line id: scene id} for a line that is not in the scene of its own name
+
+Writes .film/test-<cut>/: watch-NN.jpg (one frame every half second, 30 to a sheet, to be looked at, every
+one), full-<scene>.png (one full-size frame per scene, for readability) and report.md. Prints the report and exits 1
+if a check failed. What it cannot judge is said in the report: a person still looks at the sheets.
+"""
+import sys
+sys.dont_write_bytecode = True
+import argparse, difflib, html.parser, importlib.util, json, pathlib, re, struct, subprocess, types
+import numpy as np
+import film as filmlib
+
+TOOL = "hyperframes"                # the CLI that transcribes the render and finds its beats, both on this machine
+MIN_GAP, LIST_GAP, MEANT_GAP, MAX_GAP = 0.3, 2.0, 2.6, 4.7     # seconds between two voice lines: see the audio section
+BAR_PX = 6                          # how far the progress bar's fill may be from the clock, in px
+
+ap = argparse.ArgumentParser(description="Test a finished render against film.json.")
+ap.add_argument("mp4")
+ap.add_argument("--film", metavar="DIR", help="the film folder (default: the current directory)")
+ap.add_argument("--copy", dest="copy", metavar="PATH", help="another copy of the file (an archive, a shared folder), compared byte for byte")
+args = ap.parse_args()
+
+HERE = filmlib.film_dir()
+film = filmlib.load(HERE)
+mp4 = pathlib.Path(args.mp4).resolve()
+if not mp4.is_file():
+    sys.exit(f"No such file: {mp4}")
+copy = pathlib.Path(args.copy) if args.copy else None
+run = lambda *a, **k: subprocess.run(list(a), capture_output=True, text=True, **k)
+probe = json.loads(run("ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(mp4)).stdout)
+dur = float(probe["format"]["duration"])
+cut = filmlib.cut_for_file(film, dur)
+C = film["cuts"][cut]
+sfx = filmlib.suffix(film, cut)
+FPS, WIDTH, HEIGHT = film["fps"], film["width"], film["height"]
+BEAT, PHRASE = float(film["music"]["beat"]), float(film["music"]["phrase"])
+on_grid = lambda t, eps=1e-9: abs(t / BEAT - round(t / BEAT)) < eps
+grid = "half seconds" if BEAT == 0.5 else f"multiples of {BEAT:g} s"
+out = filmlib.work_dir(HERE) / f"test-{cut}"
+out.mkdir(parents=True, exist_ok=True)
+SC = filmlib.scenes(film, cut)
+START = {sid: s for sid, s, _ in SC}
+LENGTH = {sid: d for sid, _, d in SC}
+words = json.loads((HERE / f"audio/words{sfx}.json").read_text())
+lines = json.loads((HERE / "audio/lines.json").read_text())
+strip = lambda text: re.sub(r"<!--.*?-->", "", text, flags=re.S)
+R, FAILS, SECTION = [], [], [0]
+
+
+def say(s=""):
+    R.append(s)
+
+
+def check(ok, text):
+    say(f"- {'PASS' if ok else 'FAIL'}: {text}")
+    if not ok: FAILS.append(text)
+
+
+def section(title):
+    SECTION[0] += 1
+    say(f"\n## {SECTION[0]}. {title}")
+
+
+def colour(css, default=(255, 75, 54)):
+    """The background colour of a CSS rule as (r, g, b): #rrggbb, #rgb or rgb(r, g, b); the default if it is none of them."""
+    m = re.search(r"background(?:-color)?:\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", css)
+    if m:
+        h = m.group(1) if len(m.group(1)) == 6 else "".join(c * 2 for c in m.group(1))
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    m = re.search(r"background(?:-color)?:\s*rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)", css)
+    return tuple(int(v) for v in m.groups()) if m else default
+
+
+def frame_bytes(t, vf):
+    return subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(mp4), "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-"], capture_output=True).stdout
+
+
+# ---------------------------------------------------------------- the whole film, frame by frame
+say(f"# Test of {mp4.name} ({cut} s cut)")
+section("Whole film by frames")
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-vf", "scale=160:90,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+fr = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 90, 160).astype(np.float32)
+std, mean = fr.std(axis=(1, 2)), fr.mean(axis=(1, 2))
+n = len(fr)
+check(n == round(dur * FPS), f"{n} frames decoded, {dur:.3f} s at {FPS} fps")
+flat = np.nonzero(std < 2.0)[0]
+spans = []
+for i in flat:
+    if spans and i == spans[-1][1] + 1: spans[-1][1] = i
+    else: spans.append([i, i])
+last_fade = [a for a, b in spans if b >= n - 2]
+others = [(a, b) for a, b in spans if b < n - 2]
+check(not others, "no black or blank frame before the closing fade" + (": " + ", ".join(f"{a / FPS:.2f}-{(b + 1) / FPS:.2f} s" for a, b in others) if others else
+      f" (the only flat frames are the last {n - last_fade[0] if last_fade else 0}, the fade to black)"))
+# a frame that is mostly one flat light or dark field inside the stage would be a half-loaded window: the sheets are for that
+ts = [0.25 + 0.5 * k for k in range(int(dur * 2))]
+paths = []
+for k, t in enumerate(ts):
+    p = out / f"w{k:03d}.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(mp4), "-frames:v", "1", "-vf", "scale=640:-1", str(p)], check=True)
+    paths.append(p)
+sheets = []
+for k in range(0, len(paths), 30):
+    part = paths[k:k + 30]
+    lst = out / "list.txt"; lst.write_text("".join(f"file '{p}'\n" for p in part))
+    dest = out / f"watch-{k // 30:02d}.jpg"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", f"tile=6x{-(-len(part) // 6)}:padding=4:color=red", "-frames:v", "1", "-q:v", "3", str(dest)], check=True)
+    sheets.append(f"{dest.name} ({ts[k]:g}-{ts[min(k + 29, len(ts) - 1)]:g} s)")
+for p in paths: p.unlink()
+(out / "list.txt").unlink()
+say(f"- TO LOOK AT: {len(ts)} frames, one every half second from 0.25 s, six to a row: " + ", ".join(sheets))
+for sid, s, d in SC:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s + d * 0.62:.3f}", "-i", str(mp4), "-frames:v", "1", str(out / f"full-{sid}.png")], check=True)
+say(f"- TO LOOK AT: one full-size frame per scene, full-<scene>.png ({len(SC)} scenes)")
+
+# ---------------------------------------------------------------- captions
+section("Captions")
+srt_path = mp4.with_suffix(".srt")
+srt = srt_path.read_text()
+ent = re.findall(r"(\d+)\n(\d\d):(\d\d):(\d\d),(\d\d\d) --> (\d\d):(\d\d):(\d\d),(\d\d\d)\n(.+?)\n", srt)
+tsec = lambda h, m, s, ms: int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000
+caps = [(tsec(*e[1:5]), tsec(*e[5:9]), e[9]) for e in ent]
+script = " ".join(l["vo"] for l in lines if l["id"] in {x["id"] for x in words["lines"]})
+check(" ".join(c[2] for c in caps) == script, f"the {len(caps)} captions of {srt_path.name}, joined, are the voice script word for word ({len(script.split())} words)")
+G = words["groups"]
+check(len(G) == len(caps) and all(abs(g["start"] - c[0]) < 0.002 and abs(g["end"] - c[1]) < 0.002 and " ".join(w["w"] for w in g["words"]) == c[2] for g, c in zip(G, caps)),
+      f"the .srt has the same groups and times as the burned-in captions (both are written from audio/words{sfx}.json)")
+cap_file = HERE / f"compositions/captions{sfx}.html"
+cap_html = cap_file.read_text()
+html_g = json.loads(re.search(r"const G = (\[.*?\]);\n", cap_html, re.S).group(1))
+check(len(html_g) == len(G) and all(abs(a[0] - g["start"]) < 0.002 and abs(a[1] - g["end"]) < 0.002 for a, g in zip(html_g, G)), "the captions composition carries those same times")
+HOLD_MS = film["captions"]["hold"] * 1000
+MIN_SHOW = film["captions"]["min_show"]
+lead = [g["words"][0]["s"] - g["start"] for g in G]
+tail = [g["end"] - g["words"][-1]["e"] for g in G]
+check(all(0 <= x <= 0.12 for x in lead) and all(x >= -0.08 for x in tail),
+      f"every caption appears with its first word (0 to {max(lead) * 1000:.0f} ms before it) and stays through its last word: where the next caption follows at once it gives way "
+      f"{-min(tail) * 1000:.0f} ms before the word's last sound at the most, otherwise it stays {HOLD_MS:.0f} ms or more after")
+show = [c[1] - c[0] for c in caps]
+k = int(np.argmin(show))
+check(min(show) >= MIN_SHOW - 0.005, f"every caption is on screen at least {MIN_SHOW:g} s: shortest {min(show):.2f} s (\"{caps[k][2]}\"), longest {max(show):.2f} s, longest text {max(len(c[2]) for c in caps)} characters")
+check(all(b[0] >= a[1] for a, b in zip(caps, caps[1:])), "no two captions overlap")
+# is each caption really in the picture? light pixels in the captions' band at the middle of each group
+BAND_TOP, BAND_H = film["captions"].get("band", [922, 96])
+lit = []
+for c in caps:
+    band = np.frombuffer(frame_bytes((c[0] + c[1]) / 2, f"crop={WIDTH}:{BAND_H}:0:{BAND_TOP},format=gray"), dtype=np.uint8)
+    lit.append(float((band > 150).mean()))       # the caption's type, lit or still waiting to be spoken
+check(min(lit) > 0.004, f"each of the {len(caps)} captions is in the picture at its middle frame (light type in the caption band, full size: {min(lit) * 100:.1f}% of the band at the least, {max(lit) * 100:.1f}% at the most)")
+mono = out / "render16k.wav"
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-ac", "1", "-ar", "16000", str(mono)], check=True)
+transcript = out / "transcript.json"
+if transcript.exists(): transcript.unlink()
+try:
+    tr = run(TOOL, "transcribe", str(mono), "--model", "medium.en", "--json", cwd=str(out))
+    heard = [w["text"] for w in (lambda t: t["words"] if isinstance(t, dict) else t)(json.loads(transcript.read_text()))]
+except Exception as e:
+    heard = None
+    check(False, f"a transcript of the render could not be made with `{TOOL} transcribe` ({e!r}), so nobody has checked what the voice says")
+if heard is not None:
+    norm = lambda ws: [x for x in (re.sub(r"[^a-z0-9']", "", w.lower().replace("-", "")) for w in ws) if x]
+    x, y = norm(script.split()), norm(heard)
+    sm = difflib.SequenceMatcher(None, x, y)
+    diffs = [f"'{' '.join(x[i1:i2])}' heard as '{' '.join(y[j1:j2])}'" for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
+    # film.json heard_as: the accepted ones (a number heard as digits, two words heard as one, a name spelled another way)
+    accepted = [re.compile(p) for p in film.get("heard_as", [])]
+    odd = [d for d in diffs if not any(p.search(d) for p in accepted)]
+    check(not odd, f"a whisper transcript of the render reads as the script (match {sm.ratio():.3f}); the differences are spellings of the same sounds: " + "; ".join(diffs)
+          + (f". NOT ACCEPTED, no pattern of film.json heard_as matches: {'; '.join(odd)}" if odd else ""))
+
+# ---------------------------------------------------------------- numbers and wordings
+section("Numbers and wordings")
+SOURCES = dict(film.get("numbers", {}))
+SOURCES.update(C.get("numbers", {}))
+
+
+class Text(html.parser.HTMLParser):
+    def __init__(self): super().__init__(); self.skip = 0; self.out = []
+    def handle_starttag(self, tag, attrs): self.skip += tag in ("style", "script")
+    def handle_endtag(self, tag): self.skip -= tag in ("style", "script")
+    def handle_data(self, d):
+        if not self.skip and d.strip(): self.out.append(" ".join(d.split()))
+
+
+def value(v):
+    try: return float(v.replace(",", ""))
+    except ValueError: return float("inf")
+
+
+shown, unknown = [], []
+for sid, _, _ in SC:
+    t = Text(); t.feed(strip((HERE / f"compositions/{sid}.html").read_text()))
+    for num in re.findall(r"\d[\d,.]*\d|\d", " ".join(t.out)):
+        num = num.rstrip(".,")
+        shown.append(f"{sid}: {num}")
+        if num not in SOURCES: unknown.append(f"{sid}: {num}")
+check(not unknown, f"every number in the film's own type has a source ({len(shown)} numbers: " + ", ".join(sorted(set(s.split(': ')[1] for s in shown), key=lambda v: (value(v), v))) + ")"
+      + (f"; without one in film.json numbers: {unknown}" if unknown else ""))
+said_in = sorted(p for p in (HERE / "compositions").rglob("*") if p.is_file()) + [HERE / "audio/lines.json"] + [p for p in [HERE / "index.html"] if p.exists()]
+for rule in film.get("never_say", []):
+    pat = re.compile(rule["pattern"], re.I if "i" in rule.get("flags", "") else 0)
+    hits = []
+    for p in said_in:
+        for i, line in enumerate(p.read_text(errors="replace").splitlines(), 1):
+            m = pat.search(line)
+            if m: hits.append(f"{p.relative_to(HERE)}:{i}: \"{m.group(0)}\"")
+    check(not hits, rule.get("why", f"nothing in the script or the scenes matches {rule['pattern']}") + (f": FOUND {'; '.join(hits[:12])}" + (f" and {len(hits) - 12} more" if len(hits) > 12 else "") if hits else ""))
+DASHES = re.compile("[" + chr(0x2010) + "-" + chr(0x2015) + chr(0x2212) + "]")
+dash = [str(p.relative_to(HERE)) if HERE in p.parents else p.name for p in list((HERE / "compositions").glob("*.html")) + [HERE / "audio/lines.json", srt_path] if DASHES.search(p.read_text())]
+check(not dash, "no unicode dash in any caption, line or scene" + (f": {dash}" if dash else ""))
+
+# ---------------------------------------------------------------- readability
+section("Readability")
+BAR = C.get("bar")
+bar_file = next((p for p in (HERE / f"compositions/progress-{cut}.html", HERE / f"compositions/progress{sfx}.html") if p.exists()), None) if BAR else None
+MIN_TYPE = film.get("min_type", 28)
+own = [HERE / f"compositions/{sid}.html" for sid in dict.fromkeys(s[0] for s in SC)] + [cap_file] + ([bar_file] if bar_file else [])
+px = lambda p: [float(v) for v in re.findall(r"font-size:\s*([\d.]+)px", p.read_text())]
+sizes = sorted({v for p in own for v in px(p)})
+small = [f"{p.name} {v:g}" for p in own for v in sorted(set(px(p))) if v < MIN_TYPE]
+check(bool(sizes) and sizes[0] >= MIN_TYPE, f"the film's own type is never under {MIN_TYPE:g} px at {HEIGHT}p (sizes used: {', '.join(f'{v:g}' for v in sizes)}; captions {', '.join(f'{v:g}' for v in sorted(set(px(cap_file))))})"
+      + (f"; under it: {', '.join(small)}" if small else ""))
+say("- TO LOOK AT: the full-size frame of every scene, for text that is soft, cut or too small")
+
+# ---------------------------------------------------------------- audio
+section("Audio (measured: nobody has listened)")
+SR = 48000
+dec = lambda p: np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True).stdout, dtype=np.float32).reshape(-1, 2)
+au = dec(mp4)
+eb = run("ffmpeg", "-hide_banner", "-i", str(mp4), "-af", "ebur128=peak=true", "-f", "null", "-").stderr.split("Summary:")[-1]
+I = float(re.search(r"I:\s+(-?[\d.]+) LUFS", eb).group(1)); LRA = float(re.search(r"LRA:\s+(-?[\d.]+) LU", eb).group(1)); TP = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", eb).group(1))
+LO, HI = film["mix"].get("window", [-15.0, -13.5])
+MAX_TP = film["mix"].get("true_peak", -1.0)
+MARGIN = film["mix"].get("min_margin", 9.0)
+check(LO <= I <= HI, f"integrated loudness {I:.1f} LUFS (the window is {LO:.1f} to {HI:.1f}, around the level streaming sites play at), loudness range {LRA:.1f} LU")
+check(TP <= MAX_TP, f"true peak {TP:.1f} dBTP, under {MAX_TP:g}; {int((np.abs(au) >= 0.999).sum())} clipped samples")
+db = lambda v: 20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9)
+st = filmlib.work_dir(HERE) / f"stems{sfx}"
+bed = None
+if (st / "voice.wav").exists() and (st / "bed.wav").exists():
+    vo, bed = dec(st / "voice.wav").mean(axis=1), dec(st / "bed.wav").mean(axis=1)
+    rows = []
+    for l in words["lines"]:
+        a, b = int(l["start"] * SR), int(l["end"] * SR)
+        rows.append((l["id"], db(vo[a:b]), db(bed[a:b]), db(vo[a:b]) - db(bed[a:b])))
+    worst = min(rows, key=lambda r: r[3])
+    check(worst[3] >= MARGIN, f"the voice is over the music in every line: margin {worst[3]:.1f} dB at the least (\"{worst[0]}\"), {max(r[3] for r in rows):.1f} dB at the most; voice level per line {min(r[1] for r in rows):.1f} to {max(r[1] for r in rows):.1f} dB RMS"
+          + ("" if worst[3] >= MARGIN else f"; film.json mix.min_margin asks for {MARGIN:g} dB"))
+    say("  - per line (voice dB, music dB, margin dB): " + "; ".join(f"{r[0]} {r[1]:.1f} / {r[2]:.1f} / {r[3]:.1f}" for r in rows))
+else:
+    check(False, f"the voice and the music as they sit in the mix are not in {st.relative_to(HERE)}/ (voice.wav, bed.wav): run the timeline script with --stems for this cut first")
+gaps = [(a["id"], b["id"], b["start"] - a["end"]) for a, b in zip(words["lines"], words["lines"][1:])]
+meant = {(a_, b_): why for a_, b_, why in C.get("quiet", [])}
+long_ = [x for x in gaps if x[2] > LIST_GAP]
+if gaps:
+    gmin = min(gaps, key=lambda x: x[2])
+    not_meant = [f"{g_:.2f} s {a_} to {b_}" for a_, b_, g_ in long_ if g_ > MEANT_GAP and ((a_, b_) not in meant or g_ > MAX_GAP)]
+    check(gmin[2] >= MIN_GAP and not not_meant,
+          f"gaps between voice lines: {gmin[2]:.2f} s at the least ({gmin[0]} to {gmin[1]}); the longest are " + "; ".join(f"{g_:.2f} s {a_} to {b_}" + (f" ({meant[(a_, b_)]}, meant)" if (a_, b_) in meant else "") for a_, b_, g_ in sorted(long_, key=lambda x: -x[2]))
+          + (f". Longer than {MEANT_GAP:g} s and not in this cut's quiet in film.json, or longer than {MAX_GAP:g} s: {'; '.join(not_meant)}" if not_meant else ""))
+# the music's joins: where the cut's segs say they are, read from the timeline's log, then measured on the bed as it sits in the mix
+joins, t_film, at_bed = [], 0.0, None
+for a_s, b_s in C["segs"]:
+    if at_bed is not None and abs(a_s - at_bed) > 1e-9: joins.append((t_film, float(at_bed), float(a_s)))
+    t_film += b_s - a_s; at_bed = b_s
+tlog = filmlib.work_dir(HERE) / f"timeline-{cut}.log"
+spl = [tuple(float(v) for v in m) for m in re.findall(r"music splice at ([\d.]+) s of the film: bed ([\d.]+) s -> ([\d.]+) s", tlog.read_text())] if tlog.exists() else []
+duck_free = lambda t: not any(l["start"] - 0.5 < t < l["end"] + 0.5 for l in words["lines"])
+rows_s = []
+if bed is not None:
+    for t_, o_, n_ in spl:
+        i_ = int(t_ * SR)
+        step = np.abs(np.diff(bed[i_ - int(0.05 * SR):i_ + int(0.05 * SR)])).max(); ref = np.abs(np.diff(bed[i_ - SR:i_ - int(0.05 * SR)])).max()
+        rows_s.append((t_, o_, n_, db(bed[i_ - SR // 2:i_]), db(bed[i_:i_ + SR // 2]), step / max(ref, 1e-9)))
+as_planned = len(spl) == len(joins) and all(max(abs(p - q) for p, q in zip(s_, j_)) < 1e-6 for s_, j_ in zip(spl, joins))
+check(as_planned and len(rows_s) == len(spl) and all(on_grid(t) and o % PHRASE == 0 and n_ % PHRASE == 0 for t, o, n_, *_ in rows_s) and all(r[5] <= 1.5 for r in rows_s),
+      f"the music is spliced {len(spl)} time(s), each on a beat of the film and from one {PHRASE:g} s phrase boundary of the bed to another, with no step in the wave larger than the music's own: " +
+      "; ".join(f"at {t:g} s (bed {o:g} to {n_:g} s) the bed is {a:.1f} dB in the half second before and {b:.1f} dB after{'' if duck_free(t) else ', under the voice'}, largest sample step {r_:.2f} times the second before's" for t, o, n_, a, b, r_ in rows_s)
+      + ("" if bed is not None or not spl else "not measured, the bed as it sits in the mix is missing")
+      + ("" if as_planned else f". NOT AS PLANNED: this cut's segs in film.json join the music at {', '.join(f'{t:g} s (bed {o:g} to {n_:g} s)' for t, o, n_ in joins) or 'no place'}, and {tlog.relative_to(HERE)} "
+         + (f"has {len(spl)} splice(s)" if tlog.exists() else "is not there")))
+sil = re.findall(r"silence_start: ([\d.]+)", run("ffmpeg", "-hide_banner", "-i", str(mp4), "-af", "silencedetect=noise=-50dB:d=0.3", "-f", "null", "-").stderr)
+check(all(float(s) > dur - 1.5 for s in sil), "no silence of 0.3 s or more before the last second and a half" + (f" (silence starts at {', '.join(sil)} s, the end of the ring-out)" if sil else " (none at all: the ring-out runs to the end)"))
+vs = next(s for s in probe["streams"] if s["codec_type"] == "video"); as_ = next(s for s in probe["streams"] if s["codec_type"] == "audio")
+env = np.abs(au).max(axis=1)
+last = np.nonzero(env > 10 ** (-50 / 20))[0][-1] / SR
+check(abs(float(vs["duration"]) - float(as_["duration"])) < 0.05 and last <= dur, f"the sound ends with the picture: video stream {float(vs['duration']):.3f} s, audio stream {float(as_['duration']):.3f} s, last sound above -50 dBFS at {last:.2f} s")
+
+# ---------------------------------------------------------------- sync
+section("Sync")
+found = [float(m) for m in re.findall(r"pts_time:([\d.]+)", run("ffmpeg", "-hide_banner", "-i", str(mp4), "-vf", "select='gt(scene,0.25)',showinfo", "-an", "-f", "null", "-").stderr)]
+hard = [t for t in found if not any(abs(t - 1 / FPS - u) < 0.001 for u in found)]   # a blur-in one frame after a cut is not a second cut
+off = [abs(t - round(t / BEAT) * BEAT) for t in hard]
+late_cuts = [f"{t:g}" for t, o in zip(hard, off) if o >= 0.001]
+check(not late_cuts, f"{60 / BEAT:g} BPM, a beat every {BEAT:g} s from 0: all {len(hard)} hard cuts the detector finds are on a beat to the frame ({', '.join(f'{t:g}' for t in hard)})" + (f"; NOT on a beat: {', '.join(late_cuts)}" if late_cuts else ""))
+seams = [s for _, s, _ in SC[1:]]
+soft = [s for s in seams if not any(abs(s - t) < 0.05 for t in found)]
+check(all(on_grid(s) for s in seams), f"all {len(seams)} scene seams are set on {grid} ({', '.join(f'{s:g}' for s in seams)})" + (f"; the detector does not see {', '.join(f'{s:g}' for s in soft)} (a cut between two scenes that look alike), looked at in the sheets" if soft else ""))
+wav = out / "render.wav"
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-ac", "2", "-ar", "48000", str(wav)], check=True)
+HALF_FRAME = round(500 / FPS)
+try:
+    item = json.loads(run(TOOL, "audio", str(wav), "--only", "beats,bpm", "--json").stdout)["items"][0]
+    bt = item["beats"]["times"]
+    o = sorted((t - round(t / BEAT) * BEAT) * 1000 for t in bt)
+    bpm = item.get("bpm", {}).get("value", item.get("bpm")) if isinstance(item.get("bpm"), dict) else item.get("bpm")
+    check(abs(o[len(o) // 2]) <= HALF_FRAME, f"a beat tracker on the render's own sound: {len(bt)} beats, about {bpm} BPM, a median {o[len(o) // 2]:+.0f} ms from the {grid} (half a frame is {HALF_FRAME} ms)")
+except Exception as e:
+    say(f"- NOTE: the beat tracker could not be read ({e})")
+where = {sid: (s, s + d) for sid, s, d in SC}
+home = lambda lid: C.get("line_scene", {}).get(lid, lid)      # a scene may hold a second line under another id
+lost = [l["id"] for l in words["lines"] if home(l["id"]) not in where]
+late = [(l["id"], l["start"] - where[home(l["id"])][0], where[home(l["id"])][1] - l["end"]) for l in words["lines"] if home(l["id"]) in where]
+check(not lost and all(a >= -0.001 and b >= -0.001 for _, a, b in late), "each voice line starts and ends while its own scene is on screen: starts " +
+      ", ".join(f"{i} +{a:.2f}" for i, a, _ in late) + f" s after the scene's first frame; the least room at the end is {min(b for _, _, b in late):.2f} s"
+      + (f". No scene for the line(s) {lost}: name each one's scene in this cut's line_scene in film.json" if lost else ""))
+
+# ---------------------------------------------------------------- the progress bar, measured on the render
+if BAR:
+    section("The progress bar")
+    if not bar_file:
+        check(False, f"this cut has a progress bar in film.json and no compositions/progress-{cut}.html")
+    else:
+        pg = bar_file.read_text()
+        # the bar's own measures, read from its composition (the defaults are the ones the bar is built with)
+        def rule(sel):
+            m = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", pg)
+            return m.group(1) if m else ""
+
+        def num(css, prop, default):
+            m = re.search(r"(?:^|[;\s])" + prop + r":\s*([\d.]+)px", css)
+            return float(m.group(1)) if m else default
+        left0, bottom, width, gap = (num(rule("#pg"), p, d) for p, d in (("left", 90), ("bottom", 12), ("width", 1740), ("gap", 8)))
+        bar_h = num(rule(".pg-b"), "height", 6)
+        fill = colour(rule(".pg-f"))
+        row_y = int(HEIGHT - bottom - bar_h // 2 - 1)
+        wid = [float(w) for w in re.findall(r'class="pg-s" style="width: ([\d.]+)px"', pg)]
+        parts = BAR["parts"]
+        t_from = START[BAR["from"]] if BAR.get("from") else SC[0][1]       # without "from" it is there from the first scene,
+        t_to = START[BAR["to"]] if BAR.get("to") else float(C["total"])    # without "to" until the end
+        edges = [START[first] for _, first in parts] + [t_to]
+        left = [left0 + sum(wid[:i]) + gap * i for i in range(len(wid))]
+
+        def fill_end(t):
+            row = np.frombuffer(frame_bytes(t, f"crop={WIDTH}:2:0:{row_y},format=rgb24"), dtype=np.uint8).reshape(2, WIDTH, 3)[0].astype(int)
+            # a pixel is fill when no channel is 75 or more under the fill's colour or 55 or more over it: at the fill's soft
+            # end that is a pixel more than about 0.6 fill, over a dark scene or a light one
+            off_ = row - np.array(fill)
+            hit = np.nonzero(((off_ > -75) & (off_ < 55)).all(axis=1))[0]
+            return int(hit[-1]) + 1 if len(hit) else 0
+        rows_b = []
+        for i, (a, b) in enumerate(zip(edges, edges[1:])):
+            a_ = max(a, t_from + 1)
+            t = a_ + (b - a_) * 0.5
+            rows_b.append((parts[i][0], t, left[i] + wid[i] * (t - a) / (b - a), fill_end(t)))
+        places = []                                     # where the bar must not be
+        if BAR.get("from") and t_from >= 1: places.append((f"before the scene `{BAR['from']}`", fill_end(t_from - 1)))
+        places += [(f"over `{h}`", fill_end(START[h] + LENGTH[h] / 2)) for h in BAR.get("hide", [])]
+        if BAR.get("to") and t_to + 2 < dur: places.append((f"from `{BAR['to']}` on", fill_end(t_to + 2)))
+        drawn = [where_ for where_, px_ in places if px_]
+        fits = len(wid) == len(parts) and abs(sum(wid) + gap * (len(wid) - 1) - width) < 0.5
+        check(fits and all(abs(w_ - g_) <= BAR_PX for _, _, w_, g_ in rows_b) and not drawn,
+              f"the progress bar tells the truth about where the film is: at the middle of each part its fill ends within {BAR_PX} px of where the clock puts it ("
+              + "; ".join(f"{n_} at {t:.1f} s: {g_} px, {w_:.0f} px by the clock" for n_, t, w_, g_ in rows_b) + ")" + ("; it is not drawn " + ", ".join(where_ for where_, _ in places) if places else "")
+              + (f". DRAWN {', '.join(drawn)}" if drawn else "") + ("" if fits else f". Its {len(wid)} parts in {bar_file.name} do not add up to the bar's {width:g} px, or are not the {len(parts)} parts of film.json"))
+
+# ---------------------------------------------------------------- the file
+section("The file")
+check(abs(dur - float(C["total"])) < 0.02, f"duration {dur:.3f} s")
+check((vs["codec_name"], vs["width"], vs["height"], vs["r_frame_rate"], vs["pix_fmt"]) == ("h264", WIDTH, HEIGHT, f"{FPS}/1", "yuv420p"), f"video {vs['codec_name']} {vs.get('profile')} {vs['width']}x{vs['height']} {vs['r_frame_rate']} fps {vs['pix_fmt']}")
+check((as_["codec_name"], as_["sample_rate"], as_["channels"]) == ("aac", "48000", 2), f"audio {as_['codec_name']} {as_.get('profile')} {as_['sample_rate']} Hz, {as_['channels']} channels")
+
+
+def atoms(path):
+    order = []
+    with open(path, "rb") as fh:
+        while True:
+            h = fh.read(8)
+            if len(h) < 8: break
+            size, typ = struct.unpack(">I4s", h)
+            if size == 1: size = struct.unpack(">Q", fh.read(8))[0]; fh.seek(size - 16, 1)
+            elif size == 0: break
+            else: fh.seek(size - 8, 1)
+            order.append(typ.decode("latin1"))
+    return order
+
+
+at = atoms(mp4)
+check("moov" in at and "mdat" in at and at.index("moov") < at.index("mdat"), f"the moov atom is before the media ({' '.join(at)}): it starts playing before it has all loaded")
+check(run("ffmpeg", "-v", "error", "-i", str(mp4), "-f", "null", "-").stderr.strip() == "", "ffmpeg decodes the whole file with no error")
+say(f"- NOTE: {int(probe['format']['size']) / 1e6:.1f} MB, {int(probe['format']['bit_rate']) / 1e6:.2f} Mbit/s")
+if copy:
+    same = copy.exists() and copy.read_bytes() == mp4.read_bytes()
+    dp = run("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(copy)).stdout.strip()
+    check(bool(same and dp and abs(float(dp) - dur) < 0.02), f"the other copy is byte for byte this file and ffprobe opens it ({dp} s)")
+else:
+    say("- NOTE: no other copy of the file was tested in this run (pass --copy)")
+
+# ---------------------------------------------------------------- the film's own checks
+hook = film.get("checks")
+if hook:
+    section(f"The film's own checks ({hook})")
+    ctx = types.SimpleNamespace(here=HERE, film=film, cut=cut, mp4=mp4, words=words, lines=lines, scenes=SC, script=script, check=check, say=say, suffix=sfx, out=out)
+    try:
+        spec = importlib.util.spec_from_file_location("film_checks", HERE / hook)
+        mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str((HERE / hook).resolve().parent))
+        spec.loader.exec_module(mod)
+        mod.run(ctx)
+    except Exception as e:
+        check(False, f"the film's own checks stopped with an error before they were done: {e!r}")
+
+say(f"\n**{'ALL CHECKS PASS' if not FAILS else str(len(FAILS)) + ' CHECK(S) FAILED'}** ({sum(r.startswith('- PASS') for r in R)} passed). The sheets and the full-size frames still have to be looked at.")
+(out / "report.md").write_text("\n".join(R) + "\n")
+print("\n".join(R))
+sys.exit(1 if FAILS else 0)

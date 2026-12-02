@@ -1,0 +1,54 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    #cl-lock { position: absolute; left: 0; top: 190px; width: 1920px; text-align: center; }
+    #cl-brand { display: inline-flex; align-items: center; gap: 44px; }
+    #cl-mark { width: 170px; height: 170px; }
+    .cl-name { display: inline-block; margin-right: 0.22em; font-weight: 900; font-size: 200px; line-height: 1; letter-spacing: -0.045em; opacity: 0; }
+    #cl-rule { position: absolute; left: 560px; top: 410px; width: 800px; height: 10px; background: #eb1000; transform-origin: 0 50%; }
+    #cl-tag { position: absolute; left: 0; top: 460px; width: 1920px; text-align: center; font-weight: 700; font-size: 80px; letter-spacing: -0.02em; }
+    .cl-p { display: inline-block; opacity: 0; margin: 0 18px; }
+    #cl-what { position: absolute; left: 0; top: 590px; width: 1920px; text-align: center; font-weight: 400; font-size: 42px; color: rgba(255, 255, 255, 0.72); opacity: 0; }
+    #cl-who { position: absolute; left: 0; top: 672px; width: 1920px; text-align: center; font-weight: 700; font-size: 48px; opacity: 0; }
+    #cl-who i { font-style: normal; color: #ff4b36; margin: 0 22px; }
+    #cl-note { position: absolute; left: 260px; top: 790px; width: 1400px; text-align: center; font-weight: 400; font-size: 30px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); opacity: 0; }
+    #cl-black { position: absolute; inset: 0; background: #000; opacity: 0; }
+  </style>
+  <!-- THE CLOSE, about 11 s. The mark and the name, the idea in three beats, then the credit and one honest line about the
+       footage; the red rule draws on the music's last hit (7.0 s into this scene here) and the film goes to black
+       with the ring-out. This frame is also the cover image. The copy is a made-up example. -->
+  <div id="root" data-composition-id="close" data-width="1920" data-height="1080">
+    <div id="cl-lock">
+      <div id="cl-brand">
+        <!-- the project's mark: replace this square with it. A project with no logo deletes the svg and the line that
+             animates #cl-mark, and has the first part of the name there from the first frame instead (opacity 1 on both
+             ends of its fromTo), so the cut still does not land on an empty stage -->
+        <svg id="cl-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#eb1000" />
+        </svg>
+        <span><span id="cl-n1" class="cl-name" style="margin-right: 0">Har</span><span id="cl-n2" class="cl-name" style="margin-right: 0">bor</span></span>
+      </div>
+    </div>
+    <div id="cl-rule"></div>
+    <div id="cl-tag"><span id="cl-p1" class="cl-p">Every log.</span><span id="cl-p2" class="cl-p">One window.</span><span id="cl-p3" class="cl-p" style="color: #ff4b36">One answer.</span></div>
+    <div id="cl-what">What it is, in one plain line</div>
+    <div id="cl-who">Who made it<i>|</i>What it is for</div>
+    <div id="cl-note">One honest line about the footage: what was real, what was replayed or made up.</div>
+    <div id="cl-black" data-layout-ignore></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const blurIn = (id, t) => tl.fromTo(id, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power4.out" }, t);
+    // the mark is there from the first frame, so the cut never lands on an empty stage
+    tl.fromTo("#cl-mark", { scale: 0.6, opacity: 1, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 0.0);
+    // word times of this scene's line minus the scene's start. Placeholders: replace them.
+    blurIn("#cl-n1", 0.38); blurIn("#cl-n2", 0.74);
+    blurIn("#cl-p1", 1.58); blurIn("#cl-p2", 2.37); blurIn("#cl-p3", 3.42);
+    tl.fromTo("#cl-what", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 4.6);
+    tl.fromTo("#cl-who", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 5.1);
+    tl.fromTo("#cl-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "expo.out" }, 7.0);
+    tl.fromTo("#cl-note", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 5.6);
+    tl.fromTo("#cl-black", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.in" }, 10.15);
+    window.__timelines["close"] = tl;
+  </script>
+</template>

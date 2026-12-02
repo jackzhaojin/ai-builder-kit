@@ -1,0 +1,32 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .kicker { position: absolute; font-weight: 700; font-size: 32px; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4b36; }
+    .kicker b { color: #fff; margin-right: 18px; }
+    .title { position: absolute; font-weight: 900; letter-spacing: -0.035em; line-height: 1.02; }
+    .sub { position: absolute; font-weight: 400; font-size: 44px; line-height: 1.35; color: rgba(255, 255, 255, 0.76); }
+    .win { position: absolute; overflow: hidden; border-radius: 18px; background: #f1f1f1; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    .win video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    #sw-k { left: 90px; top: 62px; opacity: 0; }
+    #sw-t { left: 90px; top: 104px; font-size: 92px; white-space: nowrap; opacity: 0; }
+    #sw-s { left: 1320px; top: 300px; width: 510px; opacity: 0; }
+    #sw-w { left: 90px; top: 232px; width: 1170px; height: 658px; }
+  </style>
+  <!-- A DEMO STEP IN A WIDE WINDOW, about 5 s: the same step as step.html for a recording of a desktop, a browser or a
+       terminal. Kicker and title on top, the recording in a 16:9 window (1170x658, a crop of the recording that
+       cut.py made), one small line beside it. Keep the window above y 890. The copy is a made-up example. -->
+  <div id="root" data-composition-id="step-wide" data-width="1920" data-height="1080">
+    <div id="sw-k" class="kicker"><b>02</b>Search</div>
+    <div id="sw-t" class="title">Every service, <span style="color: #ff4b36">at once</span></div>
+    <div id="sw-s" class="sub">Ranked by what matters, not by time.</div>
+    <div id="sw-w" class="win"><video id="sw-v" class="clip" src="assets/footage/step-search.mp4" data-start="0" data-duration="5" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#sw-w", { y: 60, opacity: 0.5, filter: "blur(12px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, 0);
+    tl.fromTo("#sw-k", { opacity: 0.4 }, { opacity: 1, duration: 0.2 }, 0);
+    tl.fromTo("#sw-t", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.2);
+    tl.fromTo("#sw-s", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 2.15);
+    window.__timelines["step-wide"] = tl;
+  </script>
+</template>

@@ -226,6 +226,27 @@
       "strict": false
     },
     {
+      "name": "project-story-video",
+      "source": "./skills/project-story-video",
+      "description": "Tell a software project's story as a short film in the order why, what, demo, how, from real screen recordings with HyperFrames scenes, an ElevenLabs voiceover and a beat-locked music bed, with a test gate for sound and motion. Requires the HyperFrames CLI, ffmpeg, Python 3.9+ with numpy or uv, and an ElevenLabs key.",
+      "category": "media",
+      "tags": [
+        "video",
+        "storytelling",
+        "demo",
+        "hyperframes",
+        "elevenlabs"
+      ],
+      "author": {
+        "name": "jackzhaojin",
+        "url": "https://github.com/jackzhaojin"
+      },
+      "homepage": "https://github.com/jackzhaojin/ai-builder-kit/tree/main/skills/project-story-video",
+      "repository": "https://github.com/jackzhaojin/ai-builder-kit",
+      "license": "Apache-2.0",
+      "strict": false
+    },
+    {
       "name": "ai-builder-kit",
       "source": "./",
       "description": "Every skill in this marketplace as one plugin. Install this or the individual skill plugins, not both.",

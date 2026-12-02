@@ -1,0 +1,76 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    .win { position: absolute; overflow: hidden; border-radius: 18px; background: #f1f1f1; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+    .win video, .scr video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+    .phone { position: absolute; padding: 10px; border-radius: 50px; background: #2b2b2b; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+    .scr { position: relative; width: 100%; height: 100%; border-radius: 40px; overflow: hidden; background: #000; }
+    .hot { color: #ff4b36; }
+    #so-head { position: absolute; left: 0; top: 230px; width: 1920px; text-align: center; }
+    #so-brand { display: inline-flex; align-items: center; gap: 44px; }
+    #so-mark { width: 170px; height: 170px; }
+    .so-name { display: inline-block; margin-right: 0.22em; font-weight: 900; font-size: 200px; line-height: 1; letter-spacing: -0.045em; opacity: 0; }
+    #so-sub { position: absolute; left: 0; top: 520px; width: 1920px; text-align: center; font-weight: 800; font-size: 92px; line-height: 1.22; letter-spacing: -0.03em; }
+    .so-w { display: inline-block; opacity: 0; }
+    /* the three sentences, one over each third of the frame, lit as they are spoken */
+    #so-row { position: absolute; left: 50px; top: 170px; width: 1820px; display: flex; justify-content: space-between; align-items: baseline; }
+    .so-p { font-weight: 800; font-size: 36px; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; opacity: 0; }
+    .so-p b { display: inline-block; margin-right: 12px; font-weight: 900; color: #ff4b36; }
+    .wall { opacity: 0; }
+    .ring { position: absolute; border: 6px solid #ff4b36; opacity: 0; pointer-events: none; }
+  </style>
+  <!-- WHAT, about 12.5 s. The solution in three sentences, before the film shows any of it: the name lands with what it is,
+       then becomes the label of the real system (three windows of footage here: two upright and one wide) and
+       each sentence lights with a ring around the window it is about. The copy is a made-up example. -->
+  <div id="root" data-composition-id="what" data-width="1920" data-height="1080">
+    <div id="so-head">
+      <div id="so-brand">
+        <!-- the project's mark: replace this square with it -->
+        <svg id="so-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#eb1000" />
+        </svg>
+        <span><span id="so-n1" class="so-name" style="margin-right: 0">Har</span><span id="so-n2" class="so-name" style="margin-right: 0">bor</span></span>
+      </div>
+    </div>
+    <div id="so-sub"><span id="so-w1" class="so-w hot">One window</span> <span id="so-w2" class="so-w hot">onto every log</span></div>
+    <div id="so-row">
+      <div id="so-p1" class="so-p"><b>1</b>You ask in plain words</div>
+      <div id="so-p2" class="so-p"><b>2</b>It searches every service</div>
+      <div id="so-p3" class="so-p"><b>3</b>One answer, on <span class="hot">one page</span></div>
+    </div>
+    <div id="so-pa" class="phone wall" style="left: 50px; top: 262px; width: 355px; height: 610px">
+      <div class="scr"><video id="so-va" class="clip" src="assets/footage/what-left.mp4" data-start="3.0" data-duration="9.5" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+    </div>
+    <div id="so-big" class="win wall" style="left: 436px; top: 272px; width: 1049px; height: 590px">
+      <video id="so-vb" class="clip" src="assets/footage/what-middle.mp4" data-start="3.0" data-duration="9.5" data-media-start="0" data-track-index="0" muted playsinline></video>
+    </div>
+    <div id="so-pb" class="phone wall" style="left: 1546px; top: 262px; width: 295px; height: 610px">
+      <div class="scr"><video id="so-vc" class="clip" src="assets/footage/what-right.mp4" data-start="3.0" data-duration="9.5" data-media-start="0" data-track-index="0" muted playsinline></video></div>
+    </div>
+    <div id="so-r1" class="ring" style="left: 44px; top: 256px; width: 367px; height: 622px; border-radius: 56px"></div>
+    <div id="so-r2" class="ring" style="left: 430px; top: 266px; width: 1061px; height: 602px; border-radius: 24px"></div>
+    <div id="so-r3" class="ring" style="left: 1540px; top: 256px; width: 307px; height: 622px; border-radius: 56px"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const inn = (id, t, d = 0.14) => tl.fromTo(id, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: d, ease: "power4.out" }, t);
+    // the mark is there from the first frame, so the cut never lands on an empty stage
+    tl.fromTo("#so-mark", { scale: 0.6, opacity: 1, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 0.0);
+    // Every cue below is a word time of this scene's line (audio/words.json) minus the scene's start. These are
+    // placeholders: replace them with your line's own times.
+    inn("#so-n1", 0.54); inn("#so-n2", 0.83);
+    inn("#so-w1", 1.55, 0.16); inn("#so-w2", 2.27, 0.16);
+    // on a beat the name becomes the label of the wall; what it is makes room for the three sentences
+    tl.to("#so-sub", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }, 2.85);
+    tl.to("#so-head", { y: -214, scale: 0.36, duration: 0.55, ease: "power3.inOut" }, 2.83);
+    tl.fromTo(".wall", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out", stagger: 0.06 }, 3.0);
+    // each sentence, and a ring around the screen it is about; the ring before it steps back
+    const say = (n, t, until) => {
+      inn("#so-p" + n, t, 0.18);
+      tl.fromTo("#so-r" + n, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, Math.max(t, 3.55));
+      if (until) tl.to("#so-r" + n, { opacity: 0, duration: 0.3, ease: "power2.in" }, until);
+    };
+    say(1, 3.2, 5.6); say(2, 5.75, 7.7); say(3, 7.8, 11.6);
+    window.__timelines["what"] = tl;
+  </script>
+</template>

@@ -1,0 +1,157 @@
+# Testing a film: the gate and the deeper pass
+
+"Looks fine" is not a test. A film is tested on the finished MP4, by measurement and by looking, with
+one clean pass after the last fix. This page says what each check tells you and what it cannot.
+
+## Contents
+
+- [The gate: test.py](#the-gate-testpy)
+- [What the gate reads from film.json](#what-the-gate-reads-from-filmjson)
+- [The project's own checks](#the-projects-own-checks)
+- [Rules for keeping the gate honest](#rules-for-keeping-the-gate-honest)
+- [The deeper pass](#the-deeper-pass)
+- [Looking, when you cannot watch](#looking-when-you-cannot-watch)
+- [Playing the file](#playing-the-file)
+- [Reporting findings](#reporting-findings)
+- [What stays for a person](#what-stays-for-a-person)
+
+## The gate: test.py
+
+```
+python3 <skill>/scripts/timeline.py <cut> --stems > .film/timeline-<cut>.log
+python3 <skill>/scripts/test.py renders/<file>.mp4 [--copy <archived copy>]
+```
+
+It finds the cut from the file's length, writes `.film/test-<cut>/report.md`, prints it, and exits 1
+if a check failed. (`.film` is the scripts' work folder; `work` in `film.json` renames it.) `--copy`
+names another copy of the file, in an archive or a shared folder, to compare byte for byte.
+
+| Section | What it checks | What it tells you |
+|---|---|---|
+| Frames | Every frame decodes; none is black or blank before the closing fade | The render is whole |
+| Captions | The `.srt` is the script word for word; same groups and times as the burned-in captions; each on screen 1.5 s or more, none overlapping, each really in the picture | Captions are the voice, readably |
+| Transcript | A speech model's transcript of the render against the script | The words can be made out over the music. Not that they are said well |
+| Numbers | Every number in the scenes' own type has a declared source | Nothing on screen is unsourced |
+| Wording | None of the film's forbidden wordings; no unicode dashes | Old or ruled-out phrases did not creep back |
+| Readability | No type under the minimum size | Small grey lines will read |
+| Audio | Loudness, true peak, the voice over the music line by line, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level and nothing clicks or cuts |
+| Sync | Hard cuts on the beat grid, seams on beats, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock |
+| Progress bar | Its fill at the middle of each part against the clock; absent where it should be | The bar tells the truth |
+| File | Length, codec, size, frame rate, pixel format, moov atom first, decodes cleanly, the archived copy byte for byte | It will play and upload |
+| Project | Whatever the project's `checks.py` adds | The film's claims still hold |
+
+It also writes the things to look at: `watch-NN.jpg` (one frame every half second, thirty to a sheet)
+and `full-<scene>.png` (one frame of every scene at full size). **The gate is not passed until every
+sheet and every full-size frame of the delivered file has been looked at.** Text that runs past its
+box and small grey lines do not show in a thumbnail.
+
+## What the gate reads from film.json
+
+`heard_as` (accepted mishearings), `numbers` (number to source), `never_say` (forbidden wordings),
+`min_type`, `mix.min_margin`, `mix.window` and `mix.true_peak`, `captions.band`, each cut's `quiet`
+(pauses that are meant) and `line_scene` (a line that lives in another scene), and `checks` (the
+project's hook). `references/film-json.md` has each.
+
+## The project's own checks
+
+A film's claims are the project's, not this skill's. When `film.json` has `"checks": "checks.py"`,
+the gate imports that file from the film folder and calls `run(ctx)`. The hook adds checks with
+`ctx.check(ok, text)` and notes with `ctx.say(text)`; `ctx` also carries the film folder, the config,
+the cut, the file, the words, the lines and the scenes (`references/film-json.md` lists them).
+
+```python
+# checks.py, in the film folder
+import json
+
+def run(ctx):
+    report = json.loads((ctx.here / "../tests/replay-report.json").read_text())
+    ctx.check(report["found_first"] == 18, f"18 found on the first search (the report says {report['found_first']})")
+    ctx.check("replayed" in ctx.script, "the voice says the outage was replayed")
+```
+
+The pattern that works: a `claims.py` beside it where every claim is a row, **what the film says, the
+file it comes from, what the file says now, whether they agree**, read from the file each time. The
+README's table of sources is that script's output, and a claim fails the day its source changes.
+Typical rows: a count from a run's log, a fact from a config file, a quoted line from a doc, an "open
+question" that must still be open for a "maybe" to be honest.
+
+## Rules for keeping the gate honest
+
+- The lists are not there to be passed. Do not narrow `never_say` to let a new line through: reword
+  the line.
+- Add to `heard_as` only for a difference that really came up, never ahead of time, and never for a
+  new clip: fix the clip. Say in the README which allowances were added and when. Transcripts drift
+  with context: a new opening can make a model write an old clip another way.
+- A number from a different run than the one on screen needs its date on screen.
+- Any fix means a new render, a new run, and a new look at the sheets.
+
+## The deeper pass
+
+Run when the owner asks for more testing, and before handing over any cut nobody has heard. It tests
+the delivered file as it is: change nothing while testing, collect everything, then decide once
+whether anything needs a render.
+
+**Start by saying how much is already known.** Most of a new version is the last version.
+
+```
+python3 <skill>/scripts/deep_frames.py renders/new.mp4 --ref renders/last.mp4 --shift 8 --from 19.5 --to 112
+python3 <skill>/scripts/deep_audio.py  renders/new.mp4 --ref renders/last.mp4 --shared "0:4.5:0,19.5:112:8" --new why2,what2
+python3 <skill>/scripts/deep_sync.py   renders/new.mp4 --new why2,what2
+```
+
+The example is a film that gained 8 seconds near its start. `--shift` is how many seconds later the
+shared picture is in the new film, and `--from` and `--to` are where it starts and ends on the new
+film's clock. `--shared` lists the stretches of shared sound as `from:to:shift`, on the new film's
+clock: here the first 4.5 s unmoved, and 19.5 to 112 s that are 8 s later than they were. `--new`
+names the voice lines the last film does not have. For a first film leave `--ref` out: the scripts
+then measure the film against itself only. Reports go to `.film/deep/`.
+
+| Script | Measures | Tells | Cannot tell |
+|---|---|---|---|
+| `deep_audio.py` section 1 | The new mix against the last, sample for sample, over the shared stretches | How many seconds are sound the owner has already heard | Whether either sounds good |
+| `deep_audio.py` clips | Each new clip against the older ones: pace, level, peaks, pitch, brightness, sibilance, longest pause, sound outside the cut window | Nothing is out of family, clipped or cut off | Tone, emphasis |
+| `deep_audio.py` joins | Each music join on the music alone: change of spectrum, burst over 6 kHz, where the next hits land, against the bed's own unjoined phrase starts; a spectrogram of each | No click, no step, no beat out of place | Whether the turn of the music feels right |
+| `deep_sync.py` | Each clip found in the finished sound by correlation; streams, keyframes; brightness flashes | Voice and captions are on one clock, to the millisecond | |
+| `deep_frames.py` | Every frame: single-frame flashes, large changes off the beat, stillness per scene; the same against the last film; the bar on every frame; each caption word's highlight against the voice | Glitches, and which oddities are old | Whether motion feels right |
+
+Also run several local speech models (`hyperframes transcribe <wav> -e whisper --model base.en`, then
+`small.en`, `medium.en`, `large-v3`) on each new clip by itself and on the whole mix. If all of them
+write a line word for word over the music, its words are intelligible. A speech model's own word
+times are too coarse (hundreds of milliseconds) to test sync: use `deep_sync.py` for that.
+
+Local tools only. "As much testing as you can" does not lift limits on spend or on sending a private
+film to an outside service.
+
+## Looking, when you cannot watch
+
+- **Strips of motion**: every frame, or every second or third, of each new animation, tiled into one
+  picture (`ffmpeg -ss A -t D -i film.mp4 -vf "select='not(mod(n\,3))',scale=480:270,tile=7x6" -frames:v 1 strip.jpg`).
+  A misplaced element, a blank frame or a jump shows.
+- **Five frames across every cut**: two before, three after.
+- **An overlay's own band, frame by frame**, around its fades: crop the band and stack the frames.
+- **Spectrograms** (`showspectrumpic`) of each new clip beside an old one, and of two seconds around
+  each music join: a click is a line across the picture that no drum explains.
+- **Delivered frames against lossless snapshots** of the same instants (SSIM) for the encode's
+  sharpness; 480p and 360p stills for small type.
+
+## Playing the file
+
+Play the real file in a real browser from a local page: a static server that honours byte ranges (a
+browser needs them to seek), a page with a `<video>`, and read `videoWidth`, `duration`, a few seeks,
+and `getVideoPlaybackQuality()` at the end. Stop the server after. Dropped frames while the machine is
+busy with analysis say little about the file; say so.
+
+## Reporting findings
+
+Give each finding with **where**, and **whether it is new** in this cut, the same kind of thing as the
+last film has, or in the published films exactly as here. Most oddities turn out to be old. Do not
+render again for those; things that are new and small can ride with the next change.
+
+Count carefully before writing a number into the report: "23 of 25 lines identical" is a claim, and
+the measurement may say 20 identical, 3 different by rounding, 2 off by one sample.
+
+## What stays for a person
+
+How the new lines are said, whether a turn of the music feels right, whether a dense stretch feels
+rushed. Make it short for them: cut a reel of only the stretches with new sound, with its audio taken
+from the mix before encoding, and name the seconds to listen at.
