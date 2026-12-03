@@ -10,6 +10,31 @@ Installs do not wait for a release. Skill entries carry no version, so every pus
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.2.0 - 2026-12-02
+
+### Added
+
+- `project-story-video`: a film that grew by adding parts can now be rebuilt as one film instead of a stack of parts. The new `references/joins.md` covers:
+  - giving every seam a cause: a hard cut, a soft seam, a carried picture, or no seam because both sides are one scene
+  - opening each part on its question over the last frame of the scene before
+  - letting the progress bar do the job of a contents scene
+  - putting the music's turns where the story turns
+  - when to rebuild instead of adding another part
+  - what to check when a scene is reused at another length
+
+  New in the scripts:
+  - `"seams"` in a cut makes scenes leave softly from the root's own timeline. A cut without it is written exactly as before
+  - `roots.py --bare` writes the scenes only
+  - `still.py` saves a scene's last frame, for the next scene to open on
+  - `bed.py` lays out the music bed bar by bar
+  - a starting `question` scene
+  - `"on_cut"` in the plan check marks a line that has to start on its scene's first frame
+- `project-story-video`: two new checks in the test gate. One compares the render's sound with the mix on disk, which catches a render made before the last timeline run. The other compares a scene that opens on a still with the frame before it.
+
+### Fixed
+
+- `project-story-video`: the test gate takes each scene's full-size frame at the second the cut's `sheet` gives, so the frame no longer lands mid-move. When the handover has not yet copied `captions<suffix>.srt` next to the film, the gate reads it from the film folder and says so. The docs now say what `timeline.py --stems` also rewrites, and that every script except the gate uses the main cut when none is named.
+
 ## 3.1.0 - 2026-12-02
 
 ### Added
