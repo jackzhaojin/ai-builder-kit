@@ -11,6 +11,7 @@ too, and its default is used without a word.
 - [Top level](#top-level)
 - [cuts](#cuts)
 - [bar: the progress bar](#bar-the-progress-bar)
+- [seams: how scenes leave](#seams-how-scenes-leave)
 - [voice](#voice)
 - [music and mix](#music-and-mix)
 - [captions](#captions)
@@ -48,6 +49,8 @@ and the deep scripts find the cut from the length of the file they are given.
 | `sheet` | `{scene id: second}` (or a list of seconds): the frame of each scene the contact sheet shows, and the gate's full-size frame of it (a list gives `full-<scene>.png`, `full-<scene>-2.png`, ...). Default: 62% into the scene |
 | `quiet` | `[[line before, line after, why], ...]`: pauses between lines that are meant to be long |
 | `line_scene` | `{line id: scene id}` for a line that is spoken in a scene with another id (two lines in one scene) |
+| `on_cut` | `[line id, ...]`: lines meant to start on their scene's first frame (two words on a drop, in a scene too short for a lead), so `plan.py` does not ask for a tenth of a second |
+| `seams` | How scenes leave, if they leave softly (below). Without it every seam is a hard cut and the root is written as it always was |
 | `numbers` | Extra `{number: source}` for this cut only |
 
 ## bar: the progress bar
@@ -58,10 +61,24 @@ track, over the scenes and under the captions.
 | Key | Meaning |
 |---|---|
 | `parts` | `[[label, first scene id], ...]`: each part starts with a scene and lasts until the next part's first scene; parts are as wide as they last |
-| `from` | The scene at whose start the bar appears (the contents scene). Default: the first scene |
+| `from` | The scene at whose start the bar appears (the scene after the hook, or a contents scene). Default: the first scene |
 | `to` | The scene at whose start it is gone (the close). Default: the end |
 | `hide` | Scenes it is not drawn over (a scene that fills the frame with a light colour) |
-| `named` | Seconds into the `from` scene at which the voice names parts 2 to n: each label answers its name |
+| `named` | Seconds into the `from` scene at which the voice names parts 2 to n: each label answers its name. Only for a film with a contents scene |
+
+## seams: how scenes leave
+
+`roots.py` writes one tween per soft seam into the root's own timeline, on the leaving scene's host
+element, so no scene animates its own exit. `joins.md` says which seam wants which kind.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `out` | Seconds a scene takes to leave (it fades and softens), ending on the seam | 0.2 |
+| `blur` | Pixels of blur at the end of the exit; 0 for a plain fade | 8 |
+| `cut` | Scenes that **start** on a hard cut: the scene before each stays whole to its last frame. Name every scene that opens on a still (`still.py`) | none |
+
+A scene shorter than twice `out` does not leave softly. `roots.py` stops on a name in `cut` that the
+cut does not have.
 
 ## voice
 

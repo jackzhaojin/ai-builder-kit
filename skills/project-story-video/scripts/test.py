@@ -271,6 +271,23 @@ MARGIN = film["mix"].get("min_margin", 9.0)
 check(LO <= I <= HI, f"integrated loudness {I:.1f} LUFS (the window is {LO:.1f} to {HI:.1f}, around the level streaming sites play at), loudness range {LRA:.1f} LU")
 check(TP <= MAX_TP, f"true peak {TP:.1f} dBTP, under {MAX_TP:g}; {int((np.abs(au) >= 0.999).sum())} clipped samples")
 db = lambda v: 20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9)
+# is the render's sound the mix on disk? A render made before the timeline script last ran passes every other check
+mixf = HERE / f"assets/mix{sfx}.wav"
+if mixf.exists():
+    ra, mx = au.mean(axis=1), dec(mixf).mean(axis=1)
+    n = min(len(ra), len(mx))
+    k, N = max(0, n // 2 - 4 * SR), min(n, 8 * SR)           # the encoder's delay, if it left one: from 8 s in the middle
+    cc = np.fft.irfft(np.fft.rfft(ra[k:k + N]) * np.conj(np.fft.rfft(mx[k:k + N])), N)
+    lag = int(np.argmax(cc)); lag = lag - N if lag > N // 2 else lag
+    if abs(lag) <= SR // 10:
+        ra = np.roll(ra, -lag)
+    res = [(sec, db(ra[sec * SR:(sec + 1) * SR] - mx[sec * SR:(sec + 1) * SR]) - db(mx[sec * SR:(sec + 1) * SR])) for sec in range(n // SR) if db(mx[sec * SR:(sec + 1) * SR]) > -45]
+    worst_s, worst_d = max(res, key=lambda r: r[1])
+    med = float(np.median([r[1] for r in res]))
+    check(worst_d <= -6 and abs(lag) <= SR // 10, f"the render's sound is the mix on disk ({mixf.relative_to(HERE)}): second by second the difference is the codec's, {med:.1f} dB under the mix at the median and {worst_d:.1f} dB at the most (second {worst_s})"
+          + ("" if worst_d <= -6 and abs(lag) <= SR // 10 else ". The render was made from another mix: run the timeline script, then the roots script, then render again"))
+else:
+    say(f"- NOTE: no {mixf.relative_to(HERE)} to compare the render's sound with")
 st = filmlib.work_dir(HERE) / f"stems{sfx}"
 bed = None
 if (st / "voice.wav").exists() and (st / "bed.wav").exists():
@@ -332,6 +349,23 @@ check(not late_cuts, f"{60 / BEAT:g} BPM, a beat every {BEAT:g} s from 0: all {l
 seams = [s for _, s, _ in SC[1:]]
 soft = [s for s in seams if not any(abs(s - t) < 0.05 for t in found)]
 check(all(on_grid(s) for s in seams), f"all {len(seams)} scene seams are set on {grid} ({', '.join(f'{s:g}' for s in seams)})" + (f"; the detector does not see {', '.join(f'{s:g}' for s in soft)} (a cut between two scenes that look alike), looked at in the sheets" if soft else ""))
+# a scene that opens on a still of the scene before it: is the still that scene's last frame, so there is no cut to see?
+joined, wrong_still = [], []
+for (pid, _, _), (sid, s0, _) in zip(SC, SC[1:]):
+    page = HERE / f"compositions/{sid}.html"
+    for shown in set(re.findall(r"assets/stills/([\w-]+)-end\.png", page.read_text() if page.exists() else "")):
+        if shown != pid:
+            wrong_still.append(f"{sid} opens on a still of {shown}, but the scene before it is {pid}")
+            continue
+        top = f"crop={WIDTH}:{BAND_TOP - 40}:0:0,format=gray"       # above the captions and the bar, which change on their own clock
+        a, b = (np.frombuffer(frame_bytes(t, top), dtype=np.uint8).astype(float) for t in (s0 - 1 / FPS - 0.001, s0 - 0.001))
+        joined.append((sid, pid, s0, float(np.abs(a - b).mean()), float((np.abs(a - b) > 48).mean() * 100)))
+if joined or wrong_still:
+    STEP, SHARE = 2.0, 0.5       # a real cut steps by tens and changes a third of the picture; a still half a second stale, 2.5 and 1%
+    bad_j = [j for j in joined if j[3] > STEP or j[4] > SHARE]
+    check(not bad_j and not wrong_still, "a scene that opens on a still of the scene before it shows no cut (frame before against first frame, above the captions): " + "; ".join(f"{sid} at {s0:g} s opens on the last frame of {pid}, mean step {d:.2f} of 255, {sh:.2f}% of the picture changed" for sid, pid, s0, d, sh in joined)
+          + (f". A STEP over {STEP:g} or more than {SHARE:g}% changed: {', '.join(j[0] for j in bad_j)}: take the still again (still.py), and name the scene in the cut's \"seams\": \"cut\" so the one before it does not leave first" if bad_j else "")
+          + ("; " + "; ".join(wrong_still) if wrong_still else ""))
 wav = out / "render.wav"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-ac", "2", "-ar", "48000", str(wav)], check=True)
 HALF_FRAME = round(500 / FPS)

@@ -43,11 +43,23 @@ names another copy of the file, in an archive or a shared folder, to compare byt
 | Numbers | Every number in the scenes' own type has a declared source | Nothing on screen is unsourced |
 | Wording | None of the film's forbidden wordings; no unicode dashes | Old or ruled-out phrases did not creep back |
 | Readability | No type under the minimum size | Small grey lines will read |
-| Audio | Loudness, true peak, the voice over the music line by line, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level and nothing clicks or cuts |
-| Sync | Hard cuts on the beat grid, seams on beats, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock |
+| Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, nothing clicks or cuts, and the render was made from this mix and not an older one |
+| Sync | Hard cuts on the beat grid, seams on beats, a scene that opens on a still against the frame before it, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock, and a carried picture shows no cut |
 | Progress bar | Its fill at the middle of each part against the clock; absent where it should be | The bar tells the truth |
 | File | Length, codec, size, frame rate, pixel format, moov atom first, decodes cleanly, the archived copy byte for byte | It will play and upload |
 | Project | Whatever the project's `checks.py` adds | The film's claims still hold |
+
+Two of these exist because a film once passed without them. A render made before the last run of
+`timeline.py` holds the old mix with the old captions, consistent with each other, and every other
+check passes: only the comparison with the mix on disk sees it. And the scene detector sees a soft seam only where the next scene opens on a full frame, so the gate
+lists the seams it saw as cuts and the ones it could not see: look at both in `hyperframes snapshot
+--review`, where each seam is five frames side by side.
+
+A whole-film transcript sometimes mishears a word that every model hears correctly when the line is
+played by itself (a line's first word after a pause, most often). Before adding the spelling to
+`heard_as`, cut the line out of the render and give it to two or three models: if they all hear the
+script, it is the long take; if they do not, it is the mix or the clip. The same spelling can come and
+go between two renders of one mix, so accept it once it is understood rather than rendering again.
 
 It also writes the things to look at: `watch-NN.jpg` (one frame every half second, thirty to a sheet)
 and `full-<scene>.png` (one frame of every scene at full size). **The gate is not passed until every

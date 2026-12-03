@@ -9,6 +9,7 @@ do that without disturbing what the owner has already approved or published.
 - [A published file is frozen](#a-published-file-is-frozen)
 - [Length comes from the music](#length-comes-from-the-music)
 - [Adding a part](#adding-a-part)
+- [When adding stops working](#when-adding-stops-working)
 - [Saying a line another way](#saying-a-line-another-way)
 - [Proving what did not change](#proving-what-did-not-change)
 - [When feedback arrives mid-build](#when-feedback-arrives-mid-build)
@@ -69,6 +70,17 @@ bed's own sections played in a new order: `segs` lists them as `[from, to]` seco
 
 A part near the start moves everything after it by whole phrases, and the bed plays a phrase again, so
 each later scene still sits on the bar it was cut to.
+
+## When adding stops working
+
+Each addition keeps the older scenes on their bars, which is what makes it safe, and it is also what
+wears a film out: the music's breakdown and drop stay where the first cut put them while the story
+around them moves, a part arrives with no hand-over, and a scene that explained the structure (a
+contents list) grows with every part. When the additions are over a third of the film, when a part
+has to come out, or when the owner says it no longer hangs together, stop adding. Make a new film in
+a new folder from the same clips and scenes, laid out once against the music, with soft seams and a
+question at the head of each part. `joins.md`, "When to rebuild as one film", has the steps. The
+older films stay as they are: hash them before and after.
 
 ## Saying a line another way
 

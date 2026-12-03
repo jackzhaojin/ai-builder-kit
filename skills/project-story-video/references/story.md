@@ -11,7 +11,7 @@ own problem.
 - [Hook](#hook)
 - [Why: the problem and the what-if](#why-the-problem-and-the-what-if)
 - [What: the solution in three sentences](#what-the-solution-in-three-sentences)
-- [Contents and the progress bar](#contents-and-the-progress-bar)
+- [The parts: questions and the progress bar](#the-parts-questions-and-the-progress-bar)
 - [Demo](#demo)
 - [Why it matters](#why-it-matters)
 - [How: built and proved](#how-built-and-proved)
@@ -36,7 +36,7 @@ Two rates, and they are not the same thing:
 |---|---|---|
 | 90 s | hook, why, what, demo, one line of how, close | about 190 |
 | 2:00 | those, with a real "how" (what is real, how it was tested) | about 250 |
-| 2:30 | all but the contents | about 310 |
+| 2:30 | those, with what is next, and each part opened by its question | about 310 |
 | 3:00 to 3:30 | all eight | 380 to 440 |
 
 Longer than three and a half minutes is a talk, not a film. When in doubt cut a step from the demo, not
@@ -83,23 +83,30 @@ If the owner dictates a sentence with a round number in it ("searches a thousand
 usually the shape of the sentence, not a figure. Say what the system is for; let the part on what was
 real say who used it and how many.
 
-## Contents and the progress bar
+## The parts: questions and the progress bar
 
-For a film over two minutes, and any film that moves fast. Up to nine seconds: "Here's what's coming.
-How it works. Is it real. How it's built. And what comes next." The parts are named in the order they
-come, each lit as it is named, with a line of what it holds that is readable from the first frame.
+For a film over two minutes, and any film that moves fast, the viewer needs to know where they are.
+Two things do it, and neither is a list read out loud.
 
-The same names are the labels of a progress bar that comes up under this scene and stays to the close:
-each part as wide as it lasts, filling as the film plays, the current part's name bright. It is
-generated from the scene list (`roots.py`, the cut's `bar` in `film.json`), so a part cannot start at
-another second than its first scene, and the test measures its fill against the clock.
+**A part opens on its question.** Three seconds: "First question: how does it work?" before the demo,
+"Fair question: is any of this real?" before the part on trust, "Next question: how is it built?"
+before the diagram. The question is the one the viewer has by then, so the part that follows is an
+answer and not a new topic. The scene opens on the last frame of the scene before it, which goes dark
+behind the words, so there is no cut into it. Three at the most; the hook, the why, the name and the
+close need none. `joins.md` has the scene, the still and the rules that keep them one family.
 
-It is not drawn over a scene that fills the frame with a light colour, and it is gone before the end
-card.
+**A progress bar names the parts** and stays to the close: each part as wide as it lasts, filling as
+the film plays, the current part's name bright. Bring it up with the scene after the hook
+(`bar.from`). Nobody reads its labels out, so they explain themselves: "How it works", "Is it real?",
+"How it's built", not "Part 2". It is generated from the scene list (`roots.py`, the cut's `bar` in
+`film.json`), so a part cannot start at another second than its first scene, and the test measures
+its fill against the clock. It is not drawn over a scene that fills the frame with a light colour,
+and it is gone before the end card.
 
-A shorter film can have the bar without a contents scene: set `bar.from` to the first step of the
-demo and leave `bar.named` empty. Then nobody has read the labels out, so they have to explain
-themselves: "How it works", not "Part 2".
+A contents scene (up to nine seconds: "Here's what's coming. How it works. Is it real. ...", each part
+lit as it is named, `bar.named`) is still possible, for a film whose parts are not questions. It is
+the exception: it is the slowest stretch of a film, it tells the viewer the parts exist without
+joining them, and owners cut it.
 
 ## Demo
 
@@ -150,7 +157,7 @@ what was not tested: one machine, one browser, a tenth of the real load.
   beside a whole company's), and says on screen that it is a sketch and not built. It keeps the
   product's two halves, so it reads as the same idea at another size, not as a new product.
 
-Name this part in the contents ("What's next") so it is not a coda nobody was told about.
+Give this part its own label on the progress bar ("What's next") so it is not a coda nobody was told about.
 
 ## Close
 
@@ -189,19 +196,20 @@ Made up, for shape only. Ids are the scene names; times are for a 3:00 film.
 | `hook` | 0:00 | Forty services. One window. Two seconds. |
 | `why` | 0:05 | The answer is already in your logs, spread across forty services. What if one search read them all, and showed you the line that matters? |
 | `what` | 0:14 | This is Harbor: one window onto every log. You ask in plain words. It searches every service and puts the answer on one page. |
-| `contents` | 0:26 | Here's what's coming. How it works. A real outage. Is it real? How it's built. And what comes next. |
-| `ask` ... `answer` | 0:35 | (the demo, four or five steps) |
+| `works` | 0:26 | First question: how does it work? |
+| `ask` ... `answer` | 0:29 | (the demo, four or five steps) |
 | `matters` | 1:20 | (why it matters, with proofs) |
 | `fair` | 1:35 | Fair question: is any of this real? |
 | `real` | 1:38 | The system is. The outage on screen was replayed from a recording. |
 | `tests` | 1:50 | (how it was tested, what failed, what caught it) |
+| `how` | 2:07 | Next question: how is it built? |
 | `built` | 2:10 | (the diagram) |
 | `plan` | 2:30 | (where to get it, or what happens next, if) |
 | `sketch` | 2:42 | Imagine a whole company's logs, not one team's: the same search, a bigger haystack. |
 | `close` | 2:50 | Harbor. Every log. One window. One answer. |
 
 `assets/film.example.json` and `assets/lines.example.json` are an 88 second version of this, to copy
-and replace. It is a specimen of the config, not a model script: it has every beat but the contents,
+and replace. It is a specimen of the config, not a model script: it has every beat but the question scenes,
 each kept short, so its demo is three steps and its script is lighter (155 words) than a real 90
 second film's. Its length shows one more thing: a cut can be any length that ends on the beat. Whole
 phrases of the music matter only where the music is joined.
@@ -219,3 +227,4 @@ phrases of the music matter only where the music is joined.
 | A sketch in the present tense | Heard as a product | "Imagine", "not built yet" |
 | Naming the people who gave feedback | Their names are theirs | "A friend", "a colleague" |
 | The same phrase in three lines running | Heard as a stutter | Read each new line beside its neighbours |
+| A line of three or four words ("How does it work?") | The voice says it in under a second | Give it a lead-in that is part of the line: "First question: how does it work?" |

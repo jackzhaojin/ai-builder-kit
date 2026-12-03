@@ -21,6 +21,17 @@ A cut with a "bar" also gets compositions/progress-<cut>.html, a progress bar ov
   "to"     the scene at whose start it is gone (without it: the end of the film)
   "hide"   scenes it is not drawn over
   "named"  seconds into the "from" scene at which the voice names parts 2 to n: each label answers its name
+
+A cut with "seams" gets soft seams: in the last "out" seconds before the next scene starts, a scene leaves (it fades,
+with "blur" px of blur), so the stage is never cut from full to nearly empty; the next scene builds as it always did.
+  "out"    seconds a scene takes to leave (0.2)
+  "blur"   px of blur it leaves with (8; 0 for none)
+  "cut"    scenes that are entered by a hard cut all the same: a hit on the music's drop, a scene that shows the same
+           screen as the one before it, a scene that opens on the last frame of the one before it (still.py)
+Without "seams" every seam is a hard cut, and the root is the same bytes as before.
+
+  --bare   write the root with the scenes only: no captions, no progress bar, no sound, no soft seams. still.py uses it
+           to take a scene's frame with nothing over it. Run roots.py again without it before a check or a render.
 """
 import pathlib, sys
 
@@ -70,7 +81,18 @@ def head(look, w, h):
 """
 
 
-def root(look, w, h, total, scenes, suffix, notes, bar=None):
+def leaving(scenes, seams):
+    """The root's own tweens for soft seams: [(scene id, second it starts to leave, seconds, px of blur)]."""
+    if not seams:
+        return []
+    out, blur, cut = float(seams.get("out", 0.2)), float(seams.get("blur", 8)), set(seams.get("cut", []))
+    unknown = [s for s in cut if s not in {sid for sid, _, _ in scenes}]
+    if unknown:
+        sys.exit(f'"seams": "cut" names scenes the cut does not have: {", ".join(unknown)}')
+    return [(sid, start + dur - out, out, blur) for (sid, start, dur), (nxt, _, _) in zip(scenes, scenes[1:]) if nxt not in cut and dur > 2 * out]
+
+
+def root(look, w, h, total, scenes, suffix, notes, bar=None, seams=None, bare=False):
     rows = [f'''      <div id="{sid}" class="clip" data-composition-id="{sid}" data-composition-src="compositions/{sid}.html"
         data-start="{start:g}" data-duration="{dur:g}" data-track-index="1" data-track-kind="graphics" data-width="{w}" data-height="{h}" style="z-index: 1"></div>'''
             for sid, start, dur in scenes]
@@ -79,17 +101,26 @@ def root(look, w, h, total, scenes, suffix, notes, bar=None):
         data-start="{bar[1]:g}" data-duration="{bar[2] - bar[1]:g}" data-track-index="2" data-track-kind="graphics" data-width="{w}" data-height="{h}" style="z-index: 5"></div>''')
     cid = "captions" + suffix.replace("-", "")
     note = "\n         ".join(n for n in notes if n) or "Written by roots.py from film.json."
+    over = "" if bare else f'''
+      <div id="{cid}" class="clip" data-composition-id="{cid}" data-composition-src="compositions/captions{suffix}.html"
+        data-start="0" data-duration="{total:g}" data-track-index="3" data-track-kind="captions" data-width="{w}" data-height="{h}" style="z-index: 10"></div>
+      <audio id="mix" class="clip" src="assets/mix{suffix}.wav" data-start="0" data-duration="{total:g}" data-track-index="5" data-volume="1"></audio>'''
+    soft = [] if bare else leaving(scenes, seams)
+    if soft:      # each scene named leaves before the next one starts: the root's own timeline moves the scene's host
+        fog = lambda blur: f', filter: "blur({blur:g}px)"' if blur else ""
+        tl = "const tl = gsap.timeline({ paused: true });\n" + "".join(
+            f'      tl.to("#{sid}", {{ opacity: 0{fog(blur)}, duration: {d:g}, ease: "power2.in" }}, {t:g});\n' for sid, t, d, blur in soft
+        ) + '      window.__timelines["main"] = tl;'
+    else:
+        tl = 'window.__timelines["main"] = gsap.timeline({ paused: true });'
     return head(look, w, h) + f'''  <body>
     <!-- {note} -->
     <div id="root" data-composition-id="main" data-start="0" data-duration="{total:g}" data-width="{w}" data-height="{h}">
-''' + "\n".join(rows) + f'''
-      <div id="{cid}" class="clip" data-composition-id="{cid}" data-composition-src="compositions/captions{suffix}.html"
-        data-start="0" data-duration="{total:g}" data-track-index="3" data-track-kind="captions" data-width="{w}" data-height="{h}" style="z-index: 10"></div>
-      <audio id="mix" class="clip" src="assets/mix{suffix}.wav" data-start="0" data-duration="{total:g}" data-track-index="5" data-volume="1"></audio>
+''' + "\n".join(rows) + over + f'''
     </div>
     <script>
       window.__timelines = window.__timelines || {{}};
-      window.__timelines["main"] = gsap.timeline({{ paused: true }});
+      {tl}
     </script>
   </body>
 </html>
@@ -164,6 +195,9 @@ if __name__ == "__main__":
     cut = film.cut_of(f, film.args())
     c = f["cuts"][cut]
     scenes, w, h = film.scenes(f, cut), f["width"], f["height"]
-    bar = progress(here, f["look"], w, h, cut, c["total"], scenes, c["bar"]) if c.get("bar") else None
-    (here / "index.html").write_text(root(f["look"], w, h, c["total"], scenes, film.suffix(f, cut), [c.get("note", ""), f["note"]], bar))
-    print(f"wrote index.html: cut {cut}, {c['total']:g} s, {len(scenes)} scenes" + (f", and compositions/{bar[3]}" if bar else ""))
+    bare = "--bare" in film.args()
+    bar = progress(here, f["look"], w, h, cut, c["total"], scenes, c["bar"]) if c.get("bar") and not bare else None
+    (here / "index.html").write_text(root(f["look"], w, h, c["total"], scenes, film.suffix(f, cut), [c.get("note", ""), f["note"]], bar, c.get("seams"), bare))
+    soft = [] if bare else leaving(scenes, c.get("seams"))
+    print(f"wrote index.html: cut {cut}, {c['total']:g} s, {len(scenes)} scenes" + (f", and compositions/{bar[3]}" if bar else "")
+          + (f"; {len(soft)} soft seams, {len(scenes) - 1 - len(soft)} hard cuts" if soft else "") + (" (bare: scenes only)" if bare else ""))

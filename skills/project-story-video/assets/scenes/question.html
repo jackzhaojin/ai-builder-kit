@@ -1,0 +1,37 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
+    #qn-bg { position: absolute; inset: 0; filter: blur(0px); }
+    #qn-bg img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #qn-dim { position: absolute; inset: 0; background: rgba(12, 12, 12, 0.93); opacity: 0; }
+    #qn-k { position: absolute; left: 0; top: 268px; width: 1920px; text-align: center; font-weight: 700; font-size: 40px; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4b36; opacity: 0; }
+    #qn-t { position: absolute; left: 0; top: 350px; width: 1920px; text-align: center; font-weight: 900; font-size: 190px; line-height: 1.02; letter-spacing: -0.045em; }
+    .qn-w { display: inline-block; opacity: 0; }
+  </style>
+  <!-- QUESTION, 3 s. A part of the film opens on the question it answers: "First question: how does it work?"
+       The scene starts on the last frame of the scene before it (assets/stills/<that scene>-end.png, written by
+       still.py), so there is no cut to see: that picture goes dark and soft behind the question. Name this scene in
+       the cut's "seams": "cut" in film.json so the scene before it stays up to that frame, and take the still again
+       whenever that scene changes (the test measures the step). Copy this file once per part, with its own id and
+       prefix, and keep the family alike: the same kicker shape ("First question", "Fair question", "Next question")
+       and the last word in the accent. A line this short is spoken too fast when it is under five words: the kicker
+       is part of the line. The copy and the still's name are a made-up example. -->
+  <div id="root" data-composition-id="question" data-width="1920" data-height="1080">
+    <div id="qn-bg"><img src="assets/stills/what-end.png" alt="" /></div>
+    <div id="qn-dim" data-layout-ignore></div>
+    <div id="qn-k">First question</div>
+    <div id="qn-t"><span id="qn-w1" class="qn-w">How</span> <span id="qn-w2" class="qn-w">does</span> <span id="qn-w3" class="qn-w">it</span><br /><span id="qn-w4" class="qn-w" style="color: #ff4b36">work?</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // the first frame is the last scene's own last frame; it dims and softens as the question is asked
+    tl.fromTo("#qn-dim", { opacity: 0 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 0.0);
+    tl.fromTo("#qn-bg", { filter: "blur(0px)" }, { filter: "blur(9px)", duration: 0.55, ease: "power2.out" }, 0.0);
+    // The kicker comes with the line's first word, each big word with its own (word times minus the scene's start).
+    // Placeholders: replace them with the voice's own times once the clip exists.
+    tl.fromTo("#qn-k", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, ease: "expo.out" }, 0.2 - 0.02);
+    [1.35, 1.55, 1.7, 1.8].forEach((t, i) =>
+      tl.fromTo("#qn-w" + (i + 1), { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, ease: "power4.out" }, t - 0.02));
+    window.__timelines["question"] = tl;
+  </script>
+</template>

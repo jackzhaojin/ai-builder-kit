@@ -65,7 +65,8 @@ font is replaced without a word, and every line measures differently.
 | A page that fills | Something being made | Lines arrive in a heap, then are set in order on the word that says so |
 | The name, then the system | The what | The name lands large, shrinks to a label, and the real screens rise under it |
 | Numbered sentences with rings | The solution in three sentences | Each sentence lights with a ring around the window it is about |
-| Numbered rows | The contents | Lit as named; the same names label the progress bar |
+| The question over the last frame | A part's opener | The scene before stays as a still, goes dark and soft, and the question lands word by word; no cut to see (`joins.md`) |
+| Numbered rows | A contents scene, when a film has one | Lit as named; the same names label the progress bar |
 | Phone on a dark stage | A demo step on a phone | Numbered kicker, title, one small line, the recording in a bezel |
 | Crop of a wide screen | A demo step on a big screen | Crop to what the line is about; fade a cut edge into the screen's own grey; chips for counts |
 | Time-lapse with a note | Minutes shown in seconds | Say the speed beside it ("30x") |
@@ -78,7 +79,7 @@ font is replaced without a word, and every line measures differently.
 
 ## Starting points in assets/scenes
 
-Ten working scenes with made-up copy (a log viewer called "Harbor"). Copy one into `compositions/`
+Eleven working scenes with made-up copy (a log viewer called "Harbor"). Copy one into `compositions/`
 under your scene's id, set `data-composition-id` and the `window.__timelines` key to that id, replace
 the copy, and replace the cue times with your line's. Where one names footage (`assets/footage/...`),
 point it at a shot of yours.
@@ -93,7 +94,8 @@ problem you have.
 | `hook.html` | Hook | Three full-frame punch-ins, each with one big number and two words, cut on the beat |
 | `why.html` | Why | A grid of marks lights in no order beside a page with one slow line; then the what-if: a wave of light, dots fly to the page, its lines arrive in a heap and are set in order |
 | `what.html` | What | The name with what it is, then three numbered sentences over three windows of footage, each ringed as it is said |
-| `contents.html` | Contents | Five numbered rows, each lit as named |
+| `question.html` | Parts | A part's opener: the question it answers, over a still of the scene before it (`still.py`), word by word |
+| `contents.html` | Contents (optional) | Five numbered rows, each lit as named. Most films are better with question scenes and the bar alone (`story.md`) |
 | `step.html` | Demo | One demo step: kicker, title, small line, a phone recording in a bezel |
 | `step-wide.html` | Demo | The same for a desktop or a terminal: a wide recording in a window, the line beside it |
 | `two-cards.html` | How | What is real and what is not, as two cards; the first holds the middle until the second arrives |
@@ -104,6 +106,11 @@ problem you have.
 ## Generated scenes: captions and the progress bar
 
 Never edit these by hand; change the config or the voice and run the script again.
+
+- `index.html`: written by `roots.py` for one cut at a time. When the cut has `seams` it also holds
+  the root's own tweens that make each scene leave softly in its last moments (`joins.md`).
+- `assets/stills/<scene>-end.png`: written by `still.py`, the last frame of a scene with nothing over
+  it, for the scene after it to open on.
 
 - `compositions/captions<suffix>.html` and `captions<suffix>.srt`: written by `timeline.py`. One group
   at a time in a dark pill; each word turns white as it is spoken. Groups are a line's clauses, split
@@ -116,6 +123,9 @@ Never edit these by hand; change the config or the voice and run the script agai
 
 | What you see | Cause | Fix |
 |---|---|---|
+| The film feels like a stack of slides | Every seam is the same hard cut into a nearly empty frame, and no part is introduced | `seams` in the cut, a question scene per part, the music's turns on the story's (`joins.md`) |
+| A jump where a scene opens on a still | The still is older than the scene it shows, or that scene left softly first | `still.py` again; name the opening scene in `seams.cut` |
+| Type from two views at once for a few frames | In a scene with two views, a cue of the second was moved before the first had left | Snapshot the swap a tenth of a second apart and order the cues |
 | A caption on screen under a second | A short clause between two commas, or a clause over the width that cannot be halved | Change the punctuation or the words and voice the line again |
 | A caption still up after the cut | The line ends too close to the seam | Start the line earlier or lengthen the scene by a beat |
 | A scene opens on an empty stage | Everything fades in from 0 | Hold one element from the first frame |

@@ -81,7 +81,7 @@ for lid, t in C["at"].items():
     end = t + length
     if t < a - 1e-6:
         errors.append(f"line {lid} starts at {t:g} s, before its scene {sid} does ({a:g} s)")
-    elif t < a + LEAD_IN - 1e-6:
+    elif t < a + LEAD_IN - 1e-6 and lid not in C.get("on_cut", []):
         todo.append(f"line {lid} starts {t - a:.2f} s into its scene {sid}: a tenth of a second or more is safer, or its caption shows before the cut")
     room = b - TAIL - t
     pace = words / room if room > 0 else 99

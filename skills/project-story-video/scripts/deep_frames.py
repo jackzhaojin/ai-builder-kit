@@ -87,7 +87,15 @@ for i in big:
     else: runs.append([i])
 starts = [r[0] for r in runs]
 off = [s for s in starts if not on_grid(at(s))]
-say(f"- large changes between two frames: {len(starts)} moments; not on {a_beat} of the film: {len(off)}" + (": " + ", ".join(f"{at(i):.3f} s (change {d[i - 1]:.1f})" for i in off) if off else ""))
+# a soft seam (the cut's "seams" in film.json): the scene before it fades in its last moments, which is a large change by design
+SEAMS = C.get("seams") or {}
+OUT_S = float(SEAMS.get("out", 0.2)) if SEAMS else 0.0
+soft_at = [s0 for (_, _, plen), (nid, s0, _) in zip(SC, SC[1:]) if SEAMS and nid not in SEAMS.get("cut", []) and plen > 2 * OUT_S]
+leaving = [s for s in off if any(x - OUT_S - 1.5 / FPS <= at(s) < x for x in soft_at)]
+off = [s for s in off if s not in leaving]
+say(f"- large changes between two frames: {len(starts)} moments; not on {a_beat} of the film: {len(off) + len(leaving)}"
+    + (f", {len(leaving)} of them a scene leaving in the {OUT_S:g} s before a soft seam ({', '.join(f'{at(i):.2f}' for i in leaving)}), which is that seam's design" if leaving else "")
+    + (("; the other " + str(len(off)) + ", each a move inside a scene to look at once: ") + ", ".join(f"{at(i):.3f} s (change {d[i - 1]:.1f})" for i in off) if off else ""))
 say("  - on a seam: " + ", ".join(f"{at(s):g}" for s in starts if any(abs(at(s) - x) < 0.02 for x in seams)))
 say("  - inside a scene, on a beat: " + ", ".join(f"{at(s):g}" for s in starts if not any(abs(at(s) - x) < 0.02 for x in seams) and s not in off))
 

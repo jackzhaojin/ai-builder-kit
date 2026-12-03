@@ -1,15 +1,15 @@
 ---
 name: project-story-video
 description: >-
-  Tell the story of a software project as a short film (90 seconds to three and a half minutes) in
-  the order why, what, demo, how, built from real screen recordings with HyperFrames scenes, an
-  ElevenLabs voiceover and a beat-locked music bed, driven by one film.json, with a plan check and a
-  test gate for sound and motion. Use when the user says "hype video", "promo", "teaser", "sizzle
-  reel", "submission video", "tell the story of my project", "make a video about what I built",
-  "add a part to the video", "add a progress bar", "test the video", or wants a new version or a
-  longer cut of an earlier film or the title, description and chapters for its upload. Use it even
-  when they only say they need to show or pitch a project to people who have never seen it, and
-  when there are no recordings yet (it plans the film and says what to record). Not for narrated
+  Tell the story of a software project as a short film (90 s to 3.5 minutes) in the order why, what,
+  demo, how, from real screen recordings with HyperFrames scenes, a voiceover and a beat-locked
+  music bed, driven by one film.json, with a plan check and a test gate for sound and motion. Use
+  when the user says "hype video", "promo", "teaser", "submission video", "tell the story of my
+  project", "make a video about what I built", "add a part to the video", "add a progress bar",
+  "test the video", says a film feels choppy or "not cohesive" or wants smoother transitions, or
+  wants a new version or a longer cut of an earlier film or the title, description and chapters for
+  its upload. Use it even when they only need to pitch a project to people who have never seen it,
+  and when there are no recordings yet (it plans the film and says what to record). Not for narrated
   slide decks (podcast-slides-video) or a click-through of one Playwright spec
   (playwright-demo-video). A project may have its own video skill: read it too.
 ---
@@ -33,7 +33,7 @@ points back here for the how.
 | Hook | What is this? | 5 s | One image of the real thing and two or three facts of it, nothing explained |
 | **Why** | Why should I care? | 8 to 12 s | The problem as the viewer has it, then the "what if" that turns it around |
 | **What** | So what is it? | 10 to 12 s | The name, and the solution in one to three sentences |
-| Contents | Where is this going? | up to 9 s | The parts that follow, named, and a progress bar that stays (films over two minutes, or fast ones) |
+| Parts | Where are we? | 3 s each | A part opens on the question it answers ("First question: how does it work?"), over the last frame of the scene before it; a progress bar names the parts and stays (films over two minutes, or fast ones) |
 | **Demo** | Show me | 25 to 75 s | The real thing, step by step, each step one line and one shot; then, in 10 to 15 s, why it matters |
 | **How** | Is this real? Will it hold? | 20 to 60 s | How it was built and proved: what is real, what was not, how it is tested, what failed or is untested |
 | Next | And then? | 0 to 25 s | Where to get it, or the plan, and at most one sentence of where it could go, said as a sketch |
@@ -41,7 +41,7 @@ points back here for the how.
 
 The four words in bold are the spine, and every film has all four. The others come and go with length:
 a 90 second film is hook, why, what, demo, one line of how, close; a two minute film adds a real "how";
-a three minute film has all eight.
+a three minute film has all eight. "Parts" is not one place in the order: it is how the demo, the "how" and what is next each begin.
 
 What makes this order work, and what breaks it:
 
@@ -56,6 +56,10 @@ What makes this order work, and what breaks it:
   went wrong, or what was not tested, reads better than "nothing failed", which nobody believes.
 - **A plan is not a promise and a sketch is not a product.** "If it is accepted", "maybe", "imagine",
   "not built yet": keep the owner's hedges on screen and in the voice.
+- **The parts are joined, not stacked.** A part opens on the question the viewer has by then, scenes
+  leave softly instead of all cutting alike, and the music's breakdown and drop sit on the story's
+  turns. A list of contents read out before the demo joins nothing and is the slowest nine seconds of
+  a film: keep the progress bar and drop the list. `references/joins.md`.
 - **Every number has a source.** A number goes into `film.json` (`numbers`) or the project's claims
   with the file it was read from before it goes into a line or a scene. The test fails a number on
   screen with no source.
@@ -135,12 +139,14 @@ Work in this order. The order matters because each step fixes something the next
    claim against its source before any voice is made. Read each new line beside its neighbours: the
    same phrase three times in ten seconds is heard as a stutter. Then `scripts/plan.py`.
 3. **Music, once per project.** Bring a bed or make one (`scripts/music.py`). Find where its beats
-   fall and set `music.lead` so they land on the grid, and learn its shape (where it breaks down,
-   where it drops, where it ends): the film is cut to it. `references/versions.md`, "Length comes from
+   fall and set `music.lead` so they land on the grid, and learn its shape (`scripts/bed.py` prints it
+   bar by bar: where it breaks down, where it drops, where it ends): the film is cut to it, and the
+   story's turns go on the bed's. `references/versions.md`, "Length comes from
    the music".
 4. **Voice.** `scripts/vo.py` makes the clips that are missing (`--dry-run` lists them and calls
    nothing). Then transcribe them and read the words. To say a line again, move its two files aside
-   first. A clip the owner has approved is never made again: a line said another way gets a new id.
+   first. A line of three or four words comes back too fast to follow: give it a lead-in ("First
+   question: how does it work?") before voicing it. A clip the owner has approved is never made again: a line said another way gets a new id.
 5. **Mix and timings.** Set each line's start in the cut's `at`, then `scripts/timeline.py [cut]`
    writes the mix, the word times, the `.srt` and the captions scene. It puts the music's beats on the
    beat grid, ducks the music under each line, and takes the mix to about -14 LUFS under a limiter.
@@ -150,10 +156,14 @@ Work in this order. The order matters because each step fixes something the next
 7. **Scenes.** One composition per line in `compositions/`, with every cue taken from the line's word
    times minus the scene's start. `scripts/roots.py [cut]` writes `index.html` and, if the cut has a
    `bar`, the progress bar. `references/scenes.md` has the patterns and the look rules; `assets/scenes/`
-   has ten starting points.
+   has eleven starting points. Then join them (`references/joins.md`): give the cut `seams` so scenes
+   leave softly, name the scenes that start on a hard cut, and open each part on its question over a
+   still of the scene before (`scripts/still.py`).
 8. **Check, snapshot, render.** `hyperframes check --json` until there is no error and no warning in
    layout, contrast, runtime or craft. `hyperframes snapshot --at t1,t2,... --no-end -o <dir>` and look
-   at every scene before rendering. Then render in the background:
+   at every scene before rendering, and `hyperframes snapshot --review -o <dir>` for five frames across
+   every seam. Render only after the last run of `timeline.py` and `roots.py` (a render made before
+   it carries the old mix, and looks fine). Then render in the background:
    `hyperframes render -o renders/<name>.mp4 -q delivery --video-frame-format png` (under `caffeinate -i`
    on a Mac).
 9. **Test.** `scripts/timeline.py [cut] --stems > .film/timeline-<cut>.log`, then
@@ -162,7 +172,8 @@ Work in this order. The order matters because each step fixes something the next
    safe on a finished cut). Name the cut: with none named, every script but the gate takes `main`. The
    second is the gate: frames, captions against the script and a
    transcript, numbers against their sources, type sizes, loudness and the voice over the music, the
-   music's joins, cuts on the beat, the progress bar against the clock, the file itself, and the
+   music's joins, the render's sound against the mix on disk, cuts on the beat, a part's opening
+   still against the frame before it, the progress bar against the clock, the file itself, and the
    project's own checks. Then look at every sheet it writes. `references/testing.md` has what each
    check tells you.
 10. **Fix, render, test again.** Any fix means a new render, a new run and a new look. One clean pass
@@ -183,13 +194,18 @@ Work in this order. The order matters because each step fixes something the next
 - **Crop to what the line is about**, never through a line of text.
 - **Show a speed-up as one**: a small note beside the window ("Ten minutes, 30x").
 - **Cuts on beats, moves across them.** Scene seams on the beat grid; text lands on its spoken word.
+- **Every seam has a cause.** A hard cut where the music hits or two scenes share a screen; a soft
+  exit everywhere else; a carried picture where a part begins. One kind of seam thirty times over is
+  a slide deck.
 - **On-screen text needs time**: about half a second plus 0.3 s a word. Captions stay 1.5 s or more:
   the timeline joins a short clause to its neighbour and halves a caption that is too wide, and a
   clause can be too short to stand alone and too wide once joined. When the timeline prints a short
   caption, change the words or the punctuation, not the rule.
 - **No empty stage.** A scene's first frame already has something on it, and nothing leaves half the
   frame empty for seconds.
-- **A voice line starts inside its scene**, a tenth of a second or more after the cut.
+- **A voice line starts inside its scene**, a tenth of a second or more after the cut. A line that is
+  the cut itself (two words shouted on a drop, in a scene too short for anything else) is named in
+  the cut's `on_cut`.
 - **Enlarge once, when cutting**, never by stretching in the browser. Past about 2x it is soft.
 - **Nothing private on screen**: no key, token, account id, dashboard of an account, or home path.
   Diagrams and log lines are set again in the film's own type, not shown as shrunk screenshots.
@@ -207,6 +223,11 @@ approved as fixed, and prove it stayed fixed.
   again or plays on, so every later scene keeps its bar. Put the join under a word.
 - **Prove what did not change**: frame by frame against the last cut, shifted, with any overlay's
   strip cropped off.
+
+- **Rebuild when it stops hanging together.** Adding by phrases keeps the old scenes in place and
+  leaves the music's turns wherever they fall. After two or three additions, or when the owner calls
+  it choppy, make a new film from the same clips and scenes, laid out once: `references/joins.md`,
+  "When to rebuild as one film".
 
 `references/versions.md` has the whole procedure and what it taught.
 

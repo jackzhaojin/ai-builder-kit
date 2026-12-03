@@ -18,6 +18,12 @@
       "prompt": "can you test the new cut as much as you possibly can? i haven't listened to it and i'm about to send it to my boss. sound, motion, everything",
       "expected_output": "The delivered file tested as it is with deep_frames.py, deep_audio.py and deep_sync.py plus several local speech models, every watch sheet and full-size frame looked at, strips of the new animations and of every cut, the file played in a browser; a report that says for each test what it can and cannot tell, lists findings with whether each is new or already in the published film, states plainly that the agent cannot hear, names the seconds still worth a listen and provides a short reel of only the new sound; nothing rendered again unless a real defect was found; local tools only.",
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "ok feedback on the 3 minute one. we kept adding parts to it and now it doesn't feel like one video, the jumps between the sections are kind of abrupt. also a colleague thought the table of contents bit was slow, lets lose that. i do like the progress bar at the bottom so keep that. can you make a fresh one from what we have and smooth it out? nothing goes on youtube yet",
+      "expected_output": "A new film in a new folder with a new name, built from the existing clips, scenes and config, with the earlier films untouched and their published masters hashed before and after. No contents scene; the progress bar kept and brought up early with labels that explain themselves. The reasons the old film felt stacked named (every seam the same hard cut, no hand-over between parts, the music's turns left where additions put them). Each part opened by a short question scene that starts on a still of the scene before it; soft seams from the cut's seams in film.json with hard cuts kept only where they have a cause; the music's sections laid out again from the bed's shape so the story's turns sit on its breakdown and drop. Only the new lines voiced. Every reused scene checked at its new length. The project's checks pruned on purpose and the pruning reported. Plan check, hyperframes check, render after the last timeline run, the gate, every sheet looked at, seams looked at in review strips, the deeper pass. Hand-over leads with the film and a phone copy, says what is new to listen to, and what could not be judged without ears. No upload.",
+      "files": []
     }
   ]
 }
