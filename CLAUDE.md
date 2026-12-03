@@ -111,11 +111,23 @@ The scripts were split out of a real film's own scripts and proven against it: w
 
 ## Release checklist
 
-1. Edit the skill. Keep `SKILL.md` under 500 lines; move detail to `references/`.
+1. Before changing an existing skill, decide what the change means for people who already use it (see "Versioning a change" below). Then edit it. Keep `SKILL.md` under 500 lines; move detail to `references/`.
 2. Validate: `node scripts/check-repo.mjs`, `claude plugin validate skills --strict` and `claude plugin validate .claude-plugin/marketplace.json --strict`. Codex has no validator CLI; check-repo confirms the Codex and portable manifests agree. CI runs all of this plus ShellCheck.
 3. New skill: add a README.md row (alphabetical, with the Last Modified date) and a `.claude-plugin/marketplace.json` entry (copy an existing skill entry, no `version`). Changed skill: bump its Last Modified date, and if a hook plugin symlinks it, bump that plugin's `version`.
 4. Commit in Conventional Commits format with provenance footers (the `jack-git-commit` skill), then push. This repo is public, so read the diff first.
 5. Consumers get it on their next update (see "Keeping it up to date" in README.md). Jack's laptop: run the `update-skills` skill or `../jack-dev-server-configs/local/update-skills.sh`.
+
+### Versioning a change
+
+Decide this before you edit an existing skill, not when you cut the release. For most users a push to `main` is the release: Claude Code skill plugins, the Claude Code bundle and `npx skills` installs carry no version, so they take the latest commit on their next update. Codex installs the bundle by its version number, so Codex users get nothing, new skills included, until a release changes that number.
+
+| Change | What to do |
+|--------|------------|
+| New skill | Add it any time. Nobody depends on it yet, so it cannot break anyone. Pick a name and trigger phrases that do not collide with the existing skills, since bundle users get it in every session. It reaches Codex users in the next minor release |
+| Fix or doc change, same behavior | Push. It goes in the next patch release |
+| New capability, old behavior unchanged (the same inputs give the same output) | Push. Minor release |
+| Changes what users already rely on: a trigger, step, script flag, file format, output or default is renamed, removed or changed | Look for a way to make it opt-in first, the way `"seams"` in `project-story-video` leaves a cut without it byte for byte the same. If it has to break, make it a `!` commit and cut a major release right away, with a Breaking changelog bullet that says what users have to do |
+| Skill is symlinked into a hook plugin | Also bump that plugin's `version` (check-repo fails if you forget) |
 
 ### Cutting a release
 
