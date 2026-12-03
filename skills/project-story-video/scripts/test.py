@@ -31,7 +31,7 @@ What it reads from film.json, beside what the build scripts already use (see ref
                line_scene: {line id: scene id} for a line that is not in the scene of its own name
 
 Writes .film/test-<cut>/: watch-NN.jpg (one frame every half second, 30 to a sheet, to be looked at, every
-one), full-<scene>.png (one full-size frame per scene, for readability) and report.md. Prints the report and exits 1
+one), full-<scene>.png (one full-size frame per scene, for readability, at the second the cut's "sheet" gives or 62% in) and report.md. Prints the report and exits 1
 if a check failed. What it cannot judge is said in the report: a person still looks at the sheets.
 """
 import sys
@@ -139,13 +139,19 @@ for k in range(0, len(paths), 30):
 for p in paths: p.unlink()
 (out / "list.txt").unlink()
 say(f"- TO LOOK AT: {len(ts)} frames, one every half second from 0.25 s, six to a row: " + ", ".join(sheets))
+chosen = film["cuts"][cut].get("sheet", {})   # the same seconds the contact sheet shows, so a frame is not taken mid-move
 for sid, s, d in SC:
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{s + d * 0.62:.3f}", "-i", str(mp4), "-frames:v", "1", str(out / f"full-{sid}.png")], check=True)
+    t = chosen.get(sid, s + d * 0.62)
+    for i, x in enumerate(t if isinstance(t, list) else [t]):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{x:.3f}", "-i", str(mp4), "-frames:v", "1", str(out / (f"full-{sid}.png" if i == 0 else f"full-{sid}-{i + 1}.png"))], check=True)
 say(f"- TO LOOK AT: one full-size frame per scene, full-<scene>.png ({len(SC)} scenes)")
 
 # ---------------------------------------------------------------- captions
 section("Captions")
 srt_path = mp4.with_suffix(".srt")
+if not srt_path.exists():   # the handover copies it beside the film; before that, the one the timeline wrote
+    srt_path = HERE / f"captions{sfx}.srt"
+    say(f"- NOTE: no {mp4.with_suffix('.srt').name} beside the film yet, so the captions checked are {srt_path.name} in the film folder")
 srt = srt_path.read_text()
 ent = re.findall(r"(\d+)\n(\d\d):(\d\d):(\d\d),(\d\d\d) --> (\d\d):(\d\d):(\d\d),(\d\d\d)\n(.+?)\n", srt)
 tsec = lambda h, m, s, ms: int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000

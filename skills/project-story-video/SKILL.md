@@ -114,8 +114,9 @@ Plan first; it costs nothing and it tells the owner exactly what to record.
    `references/story.md` and line starts a tenth of a second or more into each scene. Until the voice
    exists every cue is an estimate at about 2.9 words a second: say so in the scenes' comments.
 2. `scripts/plan.py [cut]` checks the plan with no key and no footage: the scenes tile the cut on the
-   beat grid, each line can be spoken in its scene (WRONG over 3.1 words a second, TO DO when it is
-   tight), the music covers the cut, the bar's parts exist, and it lists what is still to make. Work
+   beat grid, each line can be spoken in its scene (for a line with no voice yet: WRONG over 3.1 words
+   a second, TO DO when it is tight; once a line has its clip only its real end counts, whatever the
+   pace), the music covers the cut, the bar's parts exist, and it lists what is still to make. Work
    until nothing is wrong and no line is tight. Leave `footage.shots` empty until recordings exist.
 3. Give the owner a recording list in the README: for each recording, what to do on screen, for how
    long, and which lines it serves. `references/recording.md` has what makes a recording usable.
@@ -156,7 +157,10 @@ Work in this order. The order matters because each step fixes something the next
    `hyperframes render -o renders/<name>.mp4 -q delivery --video-frame-format png` (under `caffeinate -i`
    on a Mac).
 9. **Test.** `scripts/timeline.py [cut] --stems > .film/timeline-<cut>.log`, then
-   `scripts/test.py renders/<name>.mp4`. It is the gate: frames, captions against the script and a
+   `scripts/test.py renders/<name>.mp4`. The first writes the stems the gate measures, and writes the
+   cut's mix, word times and captions again as it does (the same bytes when nothing changed, so it is
+   safe on a finished cut). Name the cut: with none named, every script but the gate takes `main`. The
+   second is the gate: frames, captions against the script and a
    transcript, numbers against their sources, type sizes, loudness and the voice over the music, the
    music's joins, cuts on the beat, the progress bar against the clock, the file itself, and the
    project's own checks. Then look at every sheet it writes. `references/testing.md` has what each

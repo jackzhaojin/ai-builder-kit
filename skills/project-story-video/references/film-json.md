@@ -45,7 +45,7 @@ and the deep scripts find the cut from the length of the file they are given.
 | `note` | A comment written into this cut's root page |
 | `ceil` | The limiter's ceiling for this cut, when its render's true peak sat on the limit (default `mix.ceil`) |
 | `bar` | The progress bar, if the cut has one (below) |
-| `sheet` | `{scene id: second}` (or a list of seconds): the frame of each scene the contact sheet shows. Default: 62% into the scene |
+| `sheet` | `{scene id: second}` (or a list of seconds): the frame of each scene the contact sheet shows, and the gate's full-size frame of it (a list gives `full-<scene>.png`, `full-<scene>-2.png`, ...). Default: 62% into the scene |
 | `quiet` | `[[line before, line after, why], ...]`: pauses between lines that are meant to be long |
 | `line_scene` | `{line id: scene id}` for a line that is spoken in a scene with another id (two lines in one scene) |
 | `numbers` | Extra `{number: source}` for this cut only |
@@ -136,6 +136,6 @@ CSS). Scenes carry their own styles; these are only what the generated pages nee
 |---|---|
 | `numbers` | `{"1,204": "where it comes from"}`: every number that appears in the scenes' own type. A number on screen that is not here fails the gate |
 | `heard_as` | Regular expressions for differences between the script and a speech model's transcript that are spellings of the same sounds (`"'forty' heard as '40'"`). A difference passes only if one matches. Add one only for a difference that came up |
-| `never_say` | `[{"pattern": "...", "why": "...", "flags": "i"}]`: wordings that must not be in the scenes, the script or the root. The pattern is run over the raw files (`compositions/*.html` of the cut, `audio/lines.json`, `index.html`), comments and markup included, so write it for the wording and not for a word that a class name could hold |
+| `never_say` | `[{"pattern": "...", "why": "...", "flags": "i"}]`: wordings that must not be in the scenes, the script or the root. The pattern is run over the raw files (everything under `compositions/`, so every cut's scenes and generated captions, `audio/lines.json`, and the `index.html` on disk, which is the root of the cut `roots.py` wrote last), comments and markup included, so write it for the wording and not for a word that a class name could hold |
 | `min_type` | The smallest type size allowed in the scenes, the captions and the bar, in px (default 28) |
 | `checks` | The project's hook. The gate imports this file and calls `run(ctx)`; `ctx` has `here` (the film folder), `film` (this file, loaded), `cut`, `suffix` (what the cut's files carry, empty for the main cut), `mp4`, `out` (the folder the gate writes to), `words`, `lines`, `scenes`, `script`, and the functions `check(ok, text)` and `say(text)` |

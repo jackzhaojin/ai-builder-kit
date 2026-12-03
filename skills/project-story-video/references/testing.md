@@ -22,8 +22,17 @@ python3 <skill>/scripts/timeline.py <cut> --stems > .film/timeline-<cut>.log
 python3 <skill>/scripts/test.py renders/<file>.mp4 [--copy <archived copy>]
 ```
 
-It finds the cut from the file's length, writes `.film/test-<cut>/report.md`, prints it, and exits 1
-if a check failed. (`.film` is the scripts' work folder; `work` in `film.json` renames it.) `--copy`
+`timeline.py --stems` writes the voice and the music as two files (`.film/stems-<cut>/`) and its log,
+which the gate reads. It also writes the cut's mix, word times, `.srt` and captions again: the same
+bytes when the script, the clips and `film.json` have not changed, so running it on a finished cut
+changes nothing (compare the mix's hash before and after if the cut is published). Name the cut:
+`plan.py`, `timeline.py` and `roots.py` take `main` when none is named, and say nothing about it.
+
+The gate finds the cut from the file's length, writes `.film/test-<cut>/report.md`, prints it, and exits 1
+if a check failed. It reads the captions from `renders/<file>.srt`, and from `captions<suffix>.srt` in
+the film folder when the handover has not copied that file yet. The full-size frame of a scene is taken
+at the second the cut's `sheet` gives for it, or 62% into the scene: when a frame lands in the middle of
+a move, give that scene a second in `sheet`. (`.film` is the scripts' work folder; `work` in `film.json` renames it.) `--copy`
 names another copy of the file, in an archive or a shared folder, to compare byte for byte.
 
 | Section | What it checks | What it tells you |
