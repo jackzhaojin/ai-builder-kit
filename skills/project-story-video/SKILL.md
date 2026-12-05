@@ -76,7 +76,7 @@ tool with no single climax, a worked skeleton, and the wording traps.
 | HyperFrames CLI | Scenes, snapshots, render, transcripts, beat tracking | `hyperframes` on Node 22 or newer. Use an installed launcher, not `npx`, so the version does not drift mid-film. Read its own skills or docs for the composition format |
 | ffmpeg and ffprobe | Cutting footage, measuring, sheets | `brew install ffmpeg` |
 | Python 3.9+ with numpy | The scripts here | `uv run <script>` installs numpy by itself (it needs the network the first time); plain `python3` works if numpy is there |
-| ElevenLabs API key | The voiceover (and a music bed, once) | `ELEVENLABS_API_KEY` in the environment or a `.env` in the film folder or above it. It is the only spend. Never print it. `scripts/eleven.py` says where it found the key, and calls nothing |
+| ElevenLabs API key | The voiceover (and a music bed, once) | `ELEVENLABS_API_KEY` in the environment or a `.env` in the film folder or above it. It is the only spend. Never print it. `scripts/eleven.py` says where it found the key, and calls nothing. `ELEVENLABS_VOICE_ID` beside it names the voice when `film.json` does not: the place for a cloned voice's id when the film's files are public |
 | Recordings | The demo | Screen recordings of the project really running. This skill does not film them; when there are none yet it says what to record |
 | A music bed | The beat everything is cut to | Bring one (and the right to use it), or `scripts/music.py` makes one from `music.prompt` in `film.json` |
 | The network, at render time | The root page loads GSAP from a pinned CDN address, and the scenes name a font (Inter by default) | Install the font on the machine or declare it in the scenes; without the network, vendor GSAP beside the root |
@@ -147,6 +147,7 @@ Work in this order. The order matters because each step fixes something the next
    nothing). Then transcribe them and read the words. To say a line again, move its two files aside
    first. A line of three or four words comes back too fast to follow: give it a lead-in ("First
    question: how does it work?") before voicing it. A clip the owner has approved is never made again: a line said another way gets a new id.
+   When the film should be in the owner's own voice, read `references/voice.md` before any line is voiced.
 5. **Mix and timings.** Set each line's start in the cut's `at`, then `scripts/timeline.py [cut]`
    writes the mix, the word times, the `.srt` and the captions scene. It puts the music's beats on the
    beat grid, ducks the music under each line, and takes the mix to about -14 LUFS under a limiter.
@@ -230,6 +231,24 @@ approved as fixed, and prove it stayed fixed.
   "When to rebuild as one film".
 
 `references/versions.md` has the whole procedure and what it taught.
+
+## In the owner's own voice
+
+"Can it be in my voice" and "it should sound like me" have an answer that keeps the script as text:
+the owner's own cloned voice reads it. `references/voice.md` has the pattern, and the listening test
+that chose it.
+
+- **The owner makes the clone and buys what it needs.** Say what to click. A cloned voice is used
+  only for its own person, on their word.
+- **A clean script, and the likeness from the settings.** Plain sentences, as for any voice: fillers
+  written in to sound natural are heard as tics. Lower stability, higher similarity and a speed set
+  to the owner's measured pace did the work.
+- **Pauses are the timeline's.** The air between lines is each line's start in `at`, not tags or
+  dots in the text.
+- **The id stays out of git**: `ELEVENLABS_VOICE_ID` in `.env`, and only `voice_name` in `film.json`.
+- **Let them pick by ear before the film is voiced**: a few lines made several ways with
+  `vo.py --sample`, leveled to one loudness, each transcribed and read. Then change one thing and ask again.
+- **A finished film in a new voice is a new film** in a new folder: every clip, word time and cue changes.
 
 ## The deeper pass
 

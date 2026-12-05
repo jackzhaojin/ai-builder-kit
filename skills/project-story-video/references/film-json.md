@@ -84,15 +84,17 @@ cut does not have.
 
 | Key | Meaning | Default |
 |---|---|---|
-| `voice_id` | The ElevenLabs voice | required for `vo.py` |
+| `voice_id` | The ElevenLabs voice. Leave it out to take the voice from `ELEVENLABS_VOICE_ID` (the environment, or a `.env` found like the key's): the place for a cloned voice's id when this file is in git. An id here always wins | `ELEVENLABS_VOICE_ID` |
 | `voice_name` | Its name, for the README | none |
 | `model` | The speech model | `eleven_multilingual_v2` |
 | `output_format` | | `mp3_44100_128` |
 | `settings` | Passed as `voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` | the provider's |
-| `candidates`, `sample_lines` | `{name: voice id}` and line ids for `vo.py --sample NAME`, to try a voice before choosing | none |
+| `candidates`, `sample_lines` | `{name: voice id}` and line ids for `vo.py --sample NAME`, to try a voice before choosing. A candidate can also be `{"voice_id": ..., "model": ..., "settings": {...}}` to try a model or settings on the same voice: what it leaves out is the film's | none |
 
 Each line is sent with its neighbours in `lines.json` as context, so a line voiced while it sits
 between the wrong neighbours may be read with the wrong rise or fall.
+
+`voice.md` has the settings an owner chose for their own cloned voice, and the listening test.
 
 ## music and mix
 

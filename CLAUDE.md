@@ -96,7 +96,7 @@ Requires ffmpeg/ffprobe (`brew install ffmpeg`), Node.js 18+, and a target web p
 
 ### Testing project-story-video
 
-Requires the HyperFrames CLI (`hyperframes`, Node 22+), ffmpeg/ffprobe and Python 3.9+ with numpy (or `uv`, which reads each script's inline metadata). The voiceover needs `ELEVENLABS_API_KEY`; nothing else spends. The scripts hold no project data: everything comes from a `film.json` in the film folder, and they run with that folder as the current directory. A smoke test that needs no voice, footage or key:
+Requires the HyperFrames CLI (`hyperframes`, Node 22+), ffmpeg/ffprobe and Python 3.9+ with numpy (or `uv`, which reads each script's inline metadata). The voiceover needs `ELEVENLABS_API_KEY` (and takes the voice from `ELEVENLABS_VOICE_ID` when `film.json` names none); nothing else spends. The scripts hold no project data: everything comes from a `film.json` in the film folder, and they run with that folder as the current directory. A smoke test that needs no voice, footage or key:
 
 ```bash
 mkdir -p local-only/story/audio && cd local-only/story
