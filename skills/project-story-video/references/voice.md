@@ -344,6 +344,16 @@ Measured, then cut and rendered; not yet heard by the owner:
   the next word's first sound is still there. If the filler runs straight into a word, voice the
   line again by itself.
 
+- **Expressive settings put an "ah" at the start of every request, and fillers inside it.** A clone at
+  style 0.75 and stability 0.35, voiced by part, opened 14 of 26 requests with a voiced "ah" glued to the
+  first word (visible as voicing before a word that starts with "s", "th" or "f"); none of the five lines
+  cut from inside a request had one. The owner heard them "every sentence or so". The provider's own
+  guidance is style 0 ("can lead to ... the addition of extra sounds") and stability about 0.5. On the
+  same passage: 3 to 5 fillers at 0.75 / 0.35, 1 at 0.3 / 0.5, none at 0 / 0.5 with similarity 0.75,
+  and the owner chose that last one by ear. `"voice.lead_in"` (for example "All right.") is said first in
+  every part's request and cut off: it takes the opening "ah". Where it runs into the first line with no
+  pause, `vo.py --parts` leaves that line uncut: voice the part again.
+
 ## Not tested yet
 
 - **Raising stability for a whole film.** It changes the sound the owner picked by ear, so it is

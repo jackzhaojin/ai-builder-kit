@@ -37,6 +37,10 @@ that take as its clip. A clip that is there is left alone. Where the quietest mo
 vo.py without --parts says every line that still has no clip in a request of its own. A part that has a take is
 not asked for again without --again. audio/parts/<part>/t<n>.cut.json keeps where each cut was made and which take
 each line became.
+
+"voice.lead_in" (optional, for example "All right."): a sentence said first in every part's request and cut off at
+the pause after it. A clone at an expressive setting tends to open a request with an "ah" glued to its first word;
+the lead-in takes it, and the film's first line starts clean. Its characters are charged like the rest.
 """
 import base64, json, pathlib, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -76,6 +80,7 @@ def film_voice():
 
 # ---------------------------------------------------------------- --parts: a part of the film in one request
 SEP = "\n\n"                    # between the lines of a part: a blank line
+LEAD = (VOICE.get("lead_in") or "").strip() or None   # said before a part's lines and cut off: it takes the sound a request starts on
 RATE = 44100                    # a part is measured and cut at this rate, and its lines are written at it
 BACK, AHEAD = 0.30, 0.10        # a cut is looked for from this long before the next line's first sound to this long after it
 WINDOW, NEAR = 0.03, 6          # it is the middle of the quietest 30 ms there: of the moments within 6 dB of that, the one nearest the first sound
@@ -132,7 +137,7 @@ def takes_of(folder):
 
 def say_part(who, name, ids, n):
     from eleven import post
-    body = {"text": SEP.join(TEXT[i] for i in ids), "model_id": VOICE["model"], "voice_settings": VOICE["settings"]}
+    body = {"text": SEP.join(([LEAD] if LEAD else []) + [TEXT[i] for i in ids]), "model_id": VOICE["model"], "voice_settings": VOICE["settings"]}
     d = post(f"/v1/text-to-speech/{who}/with-timestamps?output_format={VOICE['output_format']}", body, timeout=300, here=HERE)
     folder = HERE / "audio/parts" / name
     folder.mkdir(parents=True, exist_ok=True)
@@ -149,7 +154,9 @@ def cut_part(name, ids, n):
     al = json.loads((folder / f"t{n}.json").read_text())
     ch, st, en = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
     said = "".join(ch).split(SEP)
-    if len(said) != len(ids):
+    names = ([None] if LEAD and len(said) == len(ids) + 1 and said[0] == LEAD else []) + list(ids)   # None: the lead-in
+    name_of = lambda v: v or "lead-in"
+    if len(said) != len(names):
         print(f"{name}: take t{n} is {len(said)} lines by its character times and the part has {len(ids)}: not cut. "
               f"If the part's lines changed, say it again (--again {name}).")
         return [], [], {i: "its part has other lines now" for i in ids}
@@ -161,19 +168,19 @@ def cut_part(name, ids, n):
     total, speech = len(x) / RATE, speech_db(x)
     print(f"{name}: take t{n}, {total:.2f} s, {len(ids)} lines, speech at {speech:.1f} dB")
     edges, joins = [0.0], []
-    for k in range(len(ids) - 1):
+    for k in range(len(names) - 1):
         (a, b), first = spans[k], st[spans[k + 1][0]]
         letter = next((j for j in range(b - 1, a - 1, -1) if ch[j].isalnum()), b - 1)   # the line's last letter: no cut before it ends
         t, level = quietest(x, max(first - BACK, en[letter]), first + AHEAD, first)
         under = None if t is None else speech - level
         ok = under is not None and under >= PAUSE
         edges.append(round(t, 3) if ok else None)
-        joins.append({"before": ids[k], "after": ids[k + 1], "at": None if t is None else round(t, 3),
+        joins.append({"before": name_of(names[k]), "after": names[k + 1], "at": None if t is None else round(t, 3),
                       "under": None if under is None else round(under, 1), "pause": ok})
-        where = f"{ids[k]} | {ids[k + 1]}"
+        where = f"{name_of(names[k])} | {names[k + 1]}"
         if ok:
             print(f"  {where}: cut at {t:.2f} s, {under:.0f} dB under the speech"
-                  + (f". THIN (a clear pause is {THIN} or more): listen to the end of {ids[k]} and the start of {ids[k + 1]}" if under < THIN else ""))
+                  + (f". THIN (a clear pause is {THIN} or more): listen to the end of {name_of(names[k])} and the start of {names[k + 1]}" if under < THIN else ""))
         else:
             print(f"  {where}: NO PAUSE. " + ("There is no room between them by the character times" if t is None else
                   f"The quietest moment, at {t:.2f} s, is {under:.0f} dB under the speech and a pause is {PAUSE} or more") + ". Neither line is cut.")
@@ -184,7 +191,9 @@ def cut_part(name, ids, n):
     with tempfile.TemporaryDirectory() as tmp:
         wav = pathlib.Path(tmp) / "part.wav"
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(folder / f"t{n}.mp3"), "-ar", str(RATE), "-ac", "1", str(wav)], check=True)
-        for k, i in enumerate(ids):
+        for k, i in enumerate(names):
+            if i is None:                                      # the lead-in is said and thrown away
+                continue
             a, b = spans[k]
             t0, t1 = edges[k], edges[k + 1]
             if said[k] != TEXT[i]:
@@ -250,7 +259,7 @@ if "--parts" in ARGS:
     chosen = names or list(PARTS)
     have = {name: takes_of(HERE / "audio/parts" / name) for name in chosen}
     ask = [] if RECUT else [name for name in chosen if AGAIN or not have[name]]
-    size = lambda name: len(SEP.join(TEXT[i] for i in PARTS[name]))
+    size = lambda name: len(SEP.join(([LEAD] if LEAD else []) + [TEXT[i] for i in PARTS[name]]))
     print(f"{len(chosen)} part{'s' if len(chosen) != 1 else ''} ({sum(len(PARTS[n]) for n in chosen)} lines), {sum(bool(have[n]) for n in chosen)} with a take in audio/parts, "
           f"{len(ask)} to say" + (": " + ", ".join(f"{n} ({size(n)} characters)" for n in ask) + f"; {sum(size(n) for n in ask)} characters in all" if ask else ""))
     if DRY:
