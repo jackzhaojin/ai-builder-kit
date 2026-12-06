@@ -18,6 +18,7 @@ relying on one. What was measured is marked as measured, and what is a guess as 
 - [What the first whole film found](#what-the-first-whole-film-found)
 - [What a second film found: a part in one request](#what-a-second-film-found-a-part-in-one-request)
 - [Voicing a film by part](#voicing-a-film-by-part)
+- [What a whole film voiced by part found](#what-a-whole-film-voiced-by-part-found)
 - [Not tested yet](#not-tested-yet)
 - [Models and clones, as read on 2026-12-05](#models-and-clones-as-read-on-2026-12-05)
 - [Remaking a finished film in the owner's voice](#remaking-a-finished-film-in-the-owners-voice)
@@ -289,11 +290,52 @@ the third. A finding is a place to listen at, not a verdict. The time the provid
 or a full stop may hold the end of the word before it, which this measure would count as sound in
 the gap: a guess, not checked.
 
+## What a whole film voiced by part found
+
+The first whole film (31 lines, a clone at stability 0.35) was voiced again with `vo.py --parts`
+against the provider, after its owner heard the per-line clips as choppy ("I was about to say
+something, it's immediately over"): 17 of its 31 clips had ended while the voice was still sounding.
+Measured, then cut and rendered; not yet heard by the owner:
+
+- **Choose the tone on one part, by ear, in small steps.** Five clips of the film's opening part,
+  the same text and settings but `style` at 0.45, 0.6, 0.75, 0.875 and 1.0, each leveled to the
+  same loudness. The owner asked for "passionate and excited, not overly excited ... a nudge
+  higher" and picked 0.75 after hearing all five. Higher style added words the script does not
+  have ("you know", "once"), ran two lines together and slowed the pace from 3.1 to 2.6 words a
+  second. Only the owner can hear which level sounds like them.
+- **Part takes cut cleanly where there was a pause, and only there.** Two passes over nine parts
+  gave every line at least one take except where two lines ran together in both passes (no pause
+  25 dB under the speech, four places). Those lines were voiced alone, a part of one line each:
+  a single line with no neighbours ends like a sentence. A line cut from a THIN boundary (25 to
+  31 dB) can start or end on the next line's sound: measure the level of the clip's first and last
+  50 ms against its speech and prefer the take whose edges are quiet.
+- **Check every word that takes far longer than its letters, before choosing.** Both speech models
+  called five of the takes clean on the whole clip, and the piece check (cut out the long word with
+  its neighbours, ask two models what is in it) heard "Um, but", "It's a, it's a", "uh, uh", a
+  repeated word and "yet in a test" in them. One more line came back with a three-letter name
+  swallowed in every take of the first passes. In all, 15 of 31 lines needed a take of their own
+  after the two passes of the film: budget the script's characters about 2.8 times.
+- **The voice by itself decides `heard_as`.** A transcript of the finished mix heard words that the
+  voice stem, cut into a few seconds around the place and put through two models, does not have
+  ("Scan" as "find" and "open", a word said twice, "under" as "after"). Only those go into
+  `heard_as`. A sound the stem does have (a breath after a word that both models heard as "I") is
+  cut out of the clip instead: silence it with a short fade, and transcribe the piece again. The
+  first silence here ended 0.1 s too late and took the soft "s" of the next word.
+- **A slower voice moves a drop by a whole phrase.** The voice at the chosen level needed about 4 s
+  more before the first drop. Sections of the bed join on 8 s phrases, so the film grew by 8 s and
+  every drop moved 8 s later; the other 4 s had to go somewhere. Put spare time where the picture
+  answers the voice: cut about half a second after a line ends (on the beat grid) and let the next
+  line start up to 0.8 s into its scene, rather than holding the end of a scene. A take that reads
+  well and is slower is also spare time well spent. Measure the gaps between lines against the
+  earlier cut and say the number: here 1.21 s at the median against 0.83 s.
+- **Move each scene's cues with its words.** A cue between two words keeps its place between them
+  (linear between their starts in the old voice and the new); a cue before the first word stays
+  where it is in the scene; one after the last word keeps its distance from it. Then set by hand
+  the scenes whose picture has its own clock (the music's beats, a cut on a word inside footage,
+  an end card on the last hit), and every hard cut back onto the beat grid.
+
 ## Not tested yet
 
-- **`vo.py --parts` against the provider.** Its request has the same three fields the second
-  film's own tool sent. In this skill it has run only against a stand-in that answered with that
-  film's saved audio.
 - **Raising stability for a whole film.** It changes the sound the owner picked by ear, so it is
   theirs to choose, with a new listening test.
 - **The newer model in the pipeline.** `previous_text` and `next_text`, and captions from timings
