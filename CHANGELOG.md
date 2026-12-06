@@ -10,6 +10,33 @@ Installs do not wait for a release. Skill entries carry no version, so every pus
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.0 - 2026-12-05
+
+### Added
+
+- `project-story-video`: a film can be narrated in its owner's own cloned voice. The new `references/voice.md` covers the three ways to voice a film, the pattern one owner chose by ear (an instant clone, a plain script, the likeness from the settings), a listening test to run before any line is voiced, what two whole films found, and how to remake a finished film in a new voice.
+
+  New in the scripts:
+  - with no real `voice_id` in `film.json`, the voice comes from `ELEVENLABS_VOICE_ID` in the environment or a `.env`, so a cloned voice's id stays out of git. An id in `film.json` always wins
+  - a candidate for `vo.py --sample` can carry its own model and settings, to try one voice several ways
+  - `"level_lines"` in the `voice` block brings every line to the level of the middle one, for a voice whose clips come back at different levels
+  - `"ends"` in the `voice` block leaves out a sound that a clip carries after its last word
+- `project-story-video`: `vo.py --parts` says each part of a film in one request and cuts it into one clip per line, for a cloned voice whose lines come back like different takes when each is its own request. `"parts"` in the `voice` block names the lines of each part. Every take is kept (`audio/parts/`, `audio/takes/`) and a clip that is already there is left alone. Where the voice ran one line into the next with no pause, neither line is cut, and `vo.py` without `--parts` then says those lines. `--recut` cuts saved takes again and calls nothing. This was proven on one film's saved audio and against a stand-in for the provider: it has not yet made a real request, and nobody has listened to a clip it cut. Without `--parts`, `vo.py` does what it did before.
+- `project-story-video`: `unscripted.py` lists the sound in a voice clip that the script does not have, by line and second: a held word or a hesitation between two words, and a sound after the last word, with the second to put in `"ends"`. `--takes` sets a line's takes side by side. It only reports and never fails a film. `timeline.py` prints the same findings in one line of its output and writes the same files as before.
+
+### Fixed
+
+- `project-story-video`: with a fast voice, a caption too long for one line could not be split into two halves that each stay the minimum time. It is now split where both halves get the most time, and a caption's time is measured to the next caption of its line instead of to the line's end. An earlier film, checked when this was made, came out byte for byte the same.
+
+### Changed
+
+- `project-story-video`: for a film remade in a voice more than about a tenth faster or slower, `references/voice.md` now says to give each scene the length its line needs and lay the music out again. Keeping the old scene lengths left more pauses than the film it came from.
+
+### Repo
+
+- `CLAUDE.md` asks for the version impact of a change to an existing skill before the edit, with a table from new skill to breaking change.
+- CI runs on `actions/checkout`, `actions/setup-node` and `actions/setup-python` version 7.
+
 ## 3.2.0 - 2026-12-02
 
 ### Added
