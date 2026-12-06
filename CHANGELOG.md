@@ -10,6 +10,23 @@ Installs do not wait for a release. Skill entries carry no version, so every pus
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.1 - 2026-12-05
+
+### Changed
+
+- `project-story-video`: `references/voice.md` has a new section on what a whole film voiced by part found. `vo.py --parts` has now been run against the provider on a whole film (measured, cut and rendered, not yet heard by its owner), so it is off the "Not tested yet" list. The section covers:
+  - choosing the tone on one part by ear, trying `style` in small steps
+  - where part takes cut cleanly (only at a pause), and voicing a line alone when it ran into the next
+  - checking any word that takes far longer than its letters, since whole-clip transcripts miss stutters and fillers
+  - listening for "um" and "uh" with whisper.cpp and a prompt full of fillers before choosing a take, and fading one out only between the quiet points either side
+  - deciding `heard_as` from the voice by itself, not the finished mix
+  - how a slower voice moves a music drop by a whole phrase, where the spare seconds go, and moving each scene's cues with its words
+  - budgeting about three times the script's characters for a film voiced by part
+
+### Repo
+
+- Versioning: a new capability or any other incremental change to an existing skill now gets a patch release. Minor is only for a new skill. Under this rule 3.3.0 would have been a patch.
+
 ## 3.3.0 - 2026-12-05
 
 ### Added
