@@ -10,6 +10,12 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.2 - 2026-12-05
+
+### Added
+
+- `project-story-video`: `"voice.lead_in"` in `film.json` (optional, for example `"All right."`). `vo.py --parts` says it first in every request and cuts it off at the pause after it, so the "ah" an expressive clone tends to open a request with lands there, not on the film's first line. Films without it are voiced exactly as before. `references/voice.md` says what it fixed, and which settings add fillers inside a request (style above 0, low stability).
+
 ## 3.3.1 - 2026-12-05
 
 ### Changed
