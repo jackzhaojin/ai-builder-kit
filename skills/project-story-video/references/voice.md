@@ -314,7 +314,7 @@ Measured, then cut and rendered; not yet heard by the owner:
   its neighbours, ask two models what is in it) heard "Um, but", "It's a, it's a", "uh, uh", a
   repeated word and "yet in a test" in them. One more line came back with a three-letter name
   swallowed in every take of the first passes. In all, 15 of 31 lines needed a take of their own
-  after the two passes of the film: budget the script's characters about 2.8 times.
+  after the two passes of the film: budget the script's characters about three times.
 - **The voice by itself decides `heard_as`.** A transcript of the finished mix heard words that the
   voice stem, cut into a few seconds around the place and put through two models, does not have
   ("Scan" as "find" and "open", a word said twice, "under" as "after"). Only those go into
