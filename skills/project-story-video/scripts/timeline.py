@@ -27,6 +27,9 @@ From film.json, for the cut:
   "total"  the length of the cut in seconds; "ceil" the limiter's ceiling when the cut needs its own (else mix.ceil).
 And for the film: music.lead (trimmed from the start of the music file so its beats land on the video's clock),
 music.level (the music where nobody speaks), music.duck (how far it goes down under the voice: 0.75 = down to 25%),
+voice.level_lines (true: every line is brought to the level of the middle one, for a voice whose clips come back at
+different levels; without it the clips are mixed as they are), voice.ends ({line id: second of its clip}: where the
+line really ends, for a clip that comes back with a sound after its last word; the rest of the clip is left out),
 mix.lufs (integrated loudness of the finished mix), and "captions": a line is split at its punctuation into clauses;
 a clause that would be on screen under min_show seconds joins the next one; a caption longer than max_chars is split
 in two near its middle; hold is how long a caption stays after its last word when nothing follows at once.
@@ -82,9 +85,23 @@ def words_of(al):
 
 
 rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
+
+
+def spoken(x):
+    """The level of a clip where someone is speaking: 50 ms frames within 30 dB of its loudest, so a pause in a line
+    does not count against it."""
+    k = int(0.05 * SR)
+    fr = x[: len(x) // k * k].reshape(-1, k)
+    if not len(fr):
+        return rms(x)
+    p = (fr ** 2).mean(axis=1)
+    return float(10 * np.log10(p[p > p.max() * 10 ** (-30 / 10)].mean() + 1e-12))
+
+
 n = int(TOTAL * SR)
 vo = np.zeros(n, dtype=np.float32)
-lines_out, levels = [], []
+lines_out, levels, placed = [], [], []
+ENDS = FILM["voice"].get("ends", {})
 for i, line in enumerate(LINES):
     if line["id"] not in AT:
         continue
@@ -97,18 +114,29 @@ for i, line in enumerate(LINES):
     quiet = env[int(ws[-1]["s"] * SR):] < env.max() * 10 ** (-45 / 20)
     stop = next((j for j in range(0, len(quiet) - int(0.15 * SR), 240) if quiet[j:j + int(0.15 * SR)].all()), None)
     aud = ws[-1]["s"] + stop / SR if stop is not None else (loud[-1] + 1) / SR
+    aud = min(aud, ENDS.get(line["id"], aud))    # "voice.ends": a sound the voice made after the line is cut off
     ws[-1]["e"] = round(min(ws[-1]["e"], aud), 3)
     s0 = max(0.0, ws[0]["s"] - 0.05)
     e0 = min(len(audio) / SR, ws[-1]["e"] + 0.12)
     seg = audio[int(s0 * SR):int(e0 * SR)].copy()
-    levels.append((line["id"], rms(seg)))
+    levels.append((line["id"], spoken(seg)))
     f = int(0.01 * SR); seg[:f] *= np.linspace(0, 1, f); seg[-f * 4:] *= np.linspace(1, 0, f * 4)
     t = AT[line["id"]] - (ws[0]["s"] - s0)
-    a = int(t * SR); vo[a:a + len(seg)] += seg[: n - a]
+    placed.append((int(t * SR), seg))
     lines_out.append({"id": line["id"], "start": round(t + ws[0]["s"] - s0, 3), "end": round(t + ws[-1]["e"] - s0, 3),
                       "words": [{"w": w["w"], "s": round(t + w["s"] - s0, 3), "e": round(t + w["e"] - s0, 3)} for w in ws]})
+# "voice.level_lines": every line at the level of the middle one. A stock voice comes back even from one request
+# to the next; a cloned voice at a low stability does not, and one line can sit 5 dB under its neighbours.
+gains = [0.0] * len(placed)
+if FILM["voice"].get("level_lines"):
+    mid = float(np.median([v for _, v in levels]))
+    gains = [float(np.clip(mid - v, -9, 9)) for _, v in levels]
+for (a, seg), g in zip(placed, gains):
+    vo[a:a + len(seg)] += (seg * 10 ** (g / 20))[: n - a]
 lines_out.sort(key=lambda l: l["start"])
-print("voice level per line (dB RMS): " + ", ".join(f"{k} {v:.1f}" for k, v in levels))
+print("voice level per line (dB RMS of the spoken part): " + ", ".join(f"{k} {v:.1f}" for k, v in levels))
+if any(gains):
+    print("leveled to the middle line: " + ", ".join(f"{k} {g:+.1f}" for (k, _), g in zip(levels, gains)) + " dB")
 
 # overlap check: each line must end before the next begins
 for a_, b_ in zip(lines_out, lines_out[1:]):
@@ -190,10 +218,16 @@ if "--stems" in sys.argv:
 chars = lambda ws: len(" ".join(w["w"] for w in ws))
 
 
-def halves(ws, until):
-    """A caption too long for one line, as two: the word boundary nearest the middle that leaves both halves MIN_SHOW."""
-    ok = [k for k in range(1, len(ws)) if ws[k]["s"] - ws[0]["s"] >= MIN_SHOW and until - ws[k]["s"] >= MIN_SHOW] or list(range(1, len(ws)))
+def halves(ws, line_until, until):
+    """A caption too long for one line, as two: the word boundary nearest the middle that leaves both halves MIN_SHOW.
+    line_until is where the line's last caption ends, until where this one does (the next caption of the line)."""
+    ok = [k for k in range(1, len(ws)) if ws[k]["s"] - ws[0]["s"] >= MIN_SHOW and line_until - ws[k]["s"] >= MIN_SHOW] or list(range(1, len(ws)))
     k = min(ok, key=lambda k: abs(chars(ws[:k]) - chars(ws[k:])))
+    shown = lambda k: min(ws[k]["s"] - ws[0]["s"], until - ws[k]["s"])
+    if shown(k) < MIN_SHOW:
+        # a fast voice: no split gives both halves their time, so take the one that gives the shorter half the most
+        fits = [j for j in range(1, len(ws)) if max(chars(ws[:j]), chars(ws[j:])) <= MAX_CHARS] or list(range(1, len(ws)))
+        k = max(fits, key=shown)
     return [ws[:k], ws[k:]]
 
 
@@ -208,15 +242,17 @@ for n_, l in enumerate(lines_out):
     if cur: clauses.append(cur)
     mine, cur = [], clauses[0]
     for c in clauses[1:]:
-        if c[0]["s"] - cur[0]["s"] < MIN_SHOW:   # the caption so far would be gone too soon: keep going
+        if c[0]["s"] - cur[0]["s"] < MIN_SHOW + 0.02:   # the caption so far would be gone too soon (it ends 0.02 s before the next): keep going
             cur = cur + c
         else:
             mine.append(cur); cur = c
     mine.append(cur)
     if len(mine) > 1 and until - mine[-1][0]["s"] < MIN_SHOW:
         mine[-2:] = [mine[-2] + mine[-1]]
-    for g in mine:
-        groups += [{"line": l["id"], "words": h} for h in (halves(g, until) if chars(g) > MAX_CHARS else [g])]
+    for j, g in enumerate(mine):
+        # a caption is on screen until the next one of its line starts, or until the line's own end
+        mine_until = mine[j + 1][0]["s"] - 0.07 if j + 1 < len(mine) else until
+        groups += [{"line": l["id"], "words": h} for h in (halves(g, until, mine_until) if chars(g) > MAX_CHARS else [g])]
 for g in groups:
     g["start"] = round(max(0.1, g["words"][0]["s"] - 0.05), 3)
 for g_, g in enumerate(groups):

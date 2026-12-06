@@ -15,6 +15,7 @@ relying on one. What was measured is marked as measured, and what is a guess as 
 - [Where the voice id lives](#where-the-voice-id-lives)
 - [The listening test](#the-listening-test)
 - [What one test found](#what-one-test-found)
+- [What the first whole film found](#what-the-first-whole-film-found)
 - [Not tested yet](#not-tested-yet)
 - [Models and clones, as read on 2026-12-05](#models-and-clones-as-read-on-2026-12-05)
 - [Remaking a finished film in the owner's voice](#remaking-a-finished-film-in-the-owners-voice)
@@ -137,15 +138,53 @@ on 2026-12-05. Six clips over two rounds.
 - Measured: both models charged about 0.4 credits a character on the account used. Count a film's
   spend as its script's characters times the rate the account is charged, times the passes you expect.
 
+## What the first whole film found
+
+One film of 31 lines was remade with the pattern above (style raised to 0.45 by the owner's ear),
+one request per line, on 2026-12-05. Measured, not heard:
+
+- **Lines come back like different takes.** At stability 0.35 the same settings gave lines from 1.8
+  to 4.9 words a second and clips up to 7 dB apart in level. Stability 0.5 on a sample did not
+  narrow either. The single request of the listening test hid this.
+- **Count on takes.** Nearly half of the lines needed a second take and a few needed four or
+  more: extra words, a pause of a second inside a phrase, a short name of letters swallowed (three
+  letters said in 0.2 s and heard by two speech models as two). Budget the script's characters
+  about twice, tell the owner so before the pass, and keep every take: `audio/takes/<id>/t<n>.mp3`
+  with its timings, and a note of which take the film uses.
+- **Judge a take by numbers before anyone listens**: its transcript against the text, its pace
+  (keep the film's lines within about 2.6 to 4.1 words a second), the longest gap between two
+  words, the time over each short name, and the next item.
+- **A clip can carry a sound after its last word.** Five of 31 clips had a silence of 0.2 to 0.4 s
+  after the line and then a burst as loud as the speech, to the end of the file. The character
+  timings count it as part of the last word, so nothing flags it, and in the mix it sounded to a
+  speech model like extra words. Find it by the clip's own level: a silence of 0.2 s or more that
+  starts after the last word has begun, with sound after it. Put the second where the silence
+  starts in `voice.ends` and `timeline.py` leaves the rest out.
+- **Level the lines.** `"level_lines": true` in the `voice` block brings every line to the level of
+  the middle one in the mix. Without it the lines sat up to 6 dB apart.
+- **Transcribe the voice by itself.** A transcript of the finished mix heard words that were not
+  said, where the voice paused over music. The voice stem (`timeline.py --stems`) through two
+  speech models is the cleaner witness; accept a difference in `heard_as` only when the stem does
+  not have it.
+- **The film gets quieter on the meter.** A faster voice speaks for less of the film, so the same
+  `mix.lufs` lands lower after the limiter (0.9 dB here). Read `timeline.py`'s own line and raise
+  the target until the result is back in the gate's window.
+- **Captions go by faster.** At 3.2 words a second a caption of one line is said in under three
+  seconds, so two captions of 1.5 s each do not fit a long clause. `captions.min_show` of 1.0 was
+  what this pace allowed.
+- **Leveling a short clip**: the one-line `loudnorm` in the listening test does not reach its
+  target on a clip of a few seconds. Measure the clip, apply the difference as plain gain, and put
+  one limiter over the joined file.
+- **How much air.** The earlier voice spoke for 175 s of 196, this one for 130 s. Scenes kept
+  their lengths and the music its order; each line starts later in its scene by about a third of
+  the scene's spare time, never more than a second, and a scene whose picture has its own clock
+  (a recording) keeps the picture and moves the line.
+
 ## Not tested yet
 
-- **One request per line.** The test voiced 35 seconds in one request; a film is one request per
-  line, with its neighbours as context. At stability 0.35 the lines may differ from one to the next
-  the way takes do. A guess, not a finding: if they do, raise stability a step, and compare the
-  clips as numbers with `deep_audio.py --new`.
-- **A whole film at this pace.** `plan.py` estimates a line with no clip at 2.9 words a second, so a
-  clone at speed 1.12 ends its lines early and leaves air. That is the pause most owners ask for,
-  but look at any scene that now idles after its line.
+- **A part in one request.** The listening test voiced 35 seconds in one request and sounded even.
+  Voicing each part of a film in one request and cutting it into lines by the character times
+  would likely give the same evenness; `vo.py` does not do it yet.
 - **The newer model in the pipeline.** `previous_text` and `next_text`, and captions from timings
   that carry tags, were not tried with `eleven_v4`.
 - **The owner's own recording**, plain or re-voiced.
@@ -180,8 +219,8 @@ https://elevenlabs.io/docs/overview/capabilities/forced-alignment and https://el
 ## Remaking a finished film in the owner's voice
 
 A new voice changes every clip, so every word time, caption and cue changes with it. That makes it a
-new film, not a cut of the old one. This order follows `versions.md`; no film had been remade this
-way when it was written.
+new film, not a cut of the old one. This order follows `versions.md`; the section above has what the first
+film remade this way found.
 
 1. **A new folder.** Copy the newest film's folder (its `film.json`, `audio/lines.json`, scenes,
    footage and music) and leave `audio/vo/` behind. The line ids can stay, because the old clips
@@ -200,7 +239,8 @@ way when it was written.
 6. **Take every cue again** from the new word times, in every scene. A cue left from the old voice
    puts text on the wrong word and nothing fails loudly: the deeper pass is what finds it.
 7. **Render, gate, deeper pass**, as for any film, with `deep_audio.py --new` over every line.
-   Against the last film the picture should match wherever no cue moved.
+   Against the last film the picture should match wherever no cue moved. "What the first whole
+   film found" lists what came up the first time this was done.
 8. **Hand over** with the seconds to listen at, and upload only on the owner's word.
 
 ## What stays for a person

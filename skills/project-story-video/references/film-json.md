@@ -90,6 +90,8 @@ cut does not have.
 | `output_format` | | `mp3_44100_128` |
 | `settings` | Passed as `voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` | the provider's |
 | `candidates`, `sample_lines` | `{name: voice id}` and line ids for `vo.py --sample NAME`, to try a voice before choosing. A candidate can also be `{"voice_id": ..., "model": ..., "settings": {...}}` to try a model or settings on the same voice: what it leaves out is the film's | none |
+| `level_lines` | `true`: `timeline.py` brings every line to the level of the middle one (the spoken part of each clip, measured). For a voice whose clips come back at different levels, as a cloned voice at a low stability does; a stock voice does not need it | off: the clips are mixed as they are |
+| `ends` | `{line id: second of its clip}`: where the line really ends, for a clip that came back with a sound after its last word. `timeline.py` leaves the rest of the clip out. `references/voice.md` says how to find them | none |
 
 Each line is sent with its neighbours in `lines.json` as context, so a line voiced while it sits
 between the wrong neighbours may be read with the wrong rise or fall.
