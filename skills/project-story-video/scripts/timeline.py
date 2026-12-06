@@ -137,6 +137,18 @@ lines_out.sort(key=lambda l: l["start"])
 print("voice level per line (dB RMS of the spoken part): " + ", ".join(f"{k} {v:.1f}" for k, v in levels))
 if any(gains):
     print("leveled to the middle line: " + ", ".join(f"{k} {g:+.1f}" for (k, _), g in zip(levels, gains)) + " dB")
+# sound the script does not have: a held word or a hesitation between two words, a burst after the last one, as
+# unscripted.py finds them in each clip. It is told here and never judged, and an error in it does not stop the mix
+try:
+    import unscripted
+    told = []
+    for lid, _ in levels:
+        al = json.loads((HERE / f"audio/vo/{lid}.json").read_text())
+        told += [f"{lid} " + unscripted.tell(lid, f, AT[lid] - unscripted.first_sound(al))
+                 for f in unscripted.scan(HERE / f"audio/vo/{lid}.mp3", al, ENDS.get(lid))[1]]
+    print("sound the script does not have (unscripted.py): " + ("; ".join(told) if told else f"none found in {len(levels)} lines"))
+except Exception as e:
+    print(f"sound the script does not have: not measured ({e!r})")
 
 # overlap check: each line must end before the next begins
 for a_, b_ in zip(lines_out, lines_out[1:]):

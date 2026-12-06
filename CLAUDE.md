@@ -107,7 +107,7 @@ python3 ../../skills/project-story-video/scripts/roots.py        # writes index.
 python3 ../../skills/project-story-video/scripts/vo.py --dry-run # lists the clips it would make, calls nothing
 ```
 
-The scripts were split out of a real film's own scripts and proven against it: with that film's `film.json` they rewrote its seven cuts byte for byte (mix, captions, word times, root, progress bar) and its test gate reported the same values. That film is private, so it is not in this repo. When changing `timeline.py`, `roots.py` or `test.py`, keep their output formats: the gate reads the timeline's printed "music splice at ..." lines and the markup of the generated captions and bar. Never put a film's facts into the skill: it is public, and a project's facts belong in that project's own video skill.
+The scripts were split out of a real film's own scripts and proven against it: with that film's `film.json` they rewrote its seven cuts byte for byte (mix, captions, word times, root, progress bar) and its test gate reported the same values. That film is private, so it is not in this repo. When changing `timeline.py`, `roots.py` or `test.py`, keep their output formats: the gate reads the timeline's printed "music splice at ..." lines and the markup of the generated captions and bar. `vo.py --parts --recut` and `unscripted.py` call nothing and need no key, so a change to how a part is cut or a clip is measured can be proven on a film's saved audio (`audio/parts/`, `audio/vo/`, `audio/takes/`) before any request is made. Never put a film's facts into the skill: it is public, and a project's facts belong in that project's own video skill.
 
 ## Release checklist
 

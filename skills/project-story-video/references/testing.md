@@ -28,6 +28,12 @@ bytes when the script, the clips and `film.json` have not changed, so running it
 changes nothing (compare the mix's hash before and after if the cut is published). Name the cut:
 `plan.py`, `timeline.py` and `roots.py` take `main` when none is named, and say nothing about it.
 
+The timeline's output also has one line that is not a check: `sound the script does not have`, from
+`unscripted.py`. It names a held word or a hesitation between two words, and a sound after a line's
+last word, by line and second of the film. A cloned voice gives it things to say (`voice.md`); the
+one stock voice it was run on, 31 clips, gave it none. Listen there, or give that piece to two
+speech models. The gate does not read it.
+
 The gate finds the cut from the file's length, writes `.film/test-<cut>/report.md`, prints it, and exits 1
 if a check failed. It reads the captions from `renders/<file>.srt`, and from `captions<suffix>.srt` in
 the film folder when the handover has not copied that file yet. The full-size frame of a scene is taken

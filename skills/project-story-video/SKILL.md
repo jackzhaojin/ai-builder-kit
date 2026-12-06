@@ -91,6 +91,8 @@ to be reproducible.
   film.json             everything about the film that is not code (references/film-json.md)
   audio/lines.json      the script: [{"id": "why", "vo": "One sentence."}, ...] in spoken order
   audio/vo/<id>.mp3     one voice clip per line, with its word timings in <id>.json
+  audio/takes/<id>/     a cloned voice's other takes of a line: t1.mp3 + t1.json, t2, ...
+  audio/parts/<part>/   a part of the film said in one request, as it came back (vo.py --parts)
   audio/music_raw.mp3   the music bed
   compositions/         one HyperFrames scene per line; captions and the progress bar are generated
   assets/footage/       the shots, cut from the recordings by cut.py
@@ -147,7 +149,8 @@ Work in this order. The order matters because each step fixes something the next
    nothing). Then transcribe them and read the words. To say a line again, move its two files aside
    first. A line of three or four words comes back too fast to follow: give it a lead-in ("First
    question: how does it work?") before voicing it. A clip the owner has approved is never made again: a line said another way gets a new id.
-   When the film should be in the owner's own voice, read `references/voice.md` before any line is voiced.
+   When the film should be in the owner's own voice, read `references/voice.md` before any line is voiced:
+   a cloned voice is voiced by part (`vo.py --parts`) and measured (`scripts/unscripted.py`).
 5. **Mix and timings.** Set each line's start in the cut's `at`, then `scripts/timeline.py [cut]`
    writes the mix, the word times, the `.srt` and the captions scene. It puts the music's beats on the
    beat grid, ducks the music under each line, and takes the mix to about -14 LUFS under a limiter.
@@ -248,6 +251,12 @@ that chose it.
 - **The id stays out of git**: `ELEVENLABS_VOICE_ID` in `.env`, and only `voice_name` in `film.json`.
 - **Let them pick by ear before the film is voiced**: a few lines made several ways with
   `vo.py --sample`, leveled to one loudness, each transcribed and read. Then change one thing and ask again.
+- **Voice it by part, then measure what the clone added.** One request per line gives clips like
+  different takes, with held words and sounds after a line that a transcript does not show.
+  `vo.py --parts` says each part of the film (`voice.parts`) in one request and cuts it into its
+  lines where there is a pause; `vo.py` then says the lines it could not cut. `unscripted.py`
+  lists the sound the script does not have, by line and second, for every take: pick per line,
+  then set `"level_lines": true`.
 - **A finished film in a new voice is a new film** in a new folder: every clip, word time and cue changes.
 
 ## The deeper pass

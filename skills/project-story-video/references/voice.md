@@ -17,6 +17,7 @@ relying on one. What was measured is marked as measured, and what is a guess as 
 - [What one test found](#what-one-test-found)
 - [What the first whole film found](#what-the-first-whole-film-found)
 - [What a second film found: a part in one request](#what-a-second-film-found-a-part-in-one-request)
+- [Voicing a film by part](#voicing-a-film-by-part)
 - [Not tested yet](#not-tested-yet)
 - [Models and clones, as read on 2026-12-05](#models-and-clones-as-read-on-2026-12-05)
 - [Remaking a finished film in the owner's voice](#remaking-a-finished-film-in-the-owners-voice)
@@ -27,7 +28,7 @@ relying on one. What was measured is marked as measured, and what is a guess as 
 | Way | What it takes | What the film gets | With these scripts |
 |---|---|---|---|
 | A stock voice | A voice id | A steady narrator who is nobody in particular | `vo.py` as it is |
-| The owner's cloned voice reads the script | A clone the owner made of their own voice, on their own account | Their sound. Pace and delivery come from the settings | `vo.py` as it is: only the `voice` block changes |
+| The owner's cloned voice reads the script | A clone the owner made of their own voice, on their own account | Their sound. Pace and delivery come from the settings | `vo.py` as it is: only the `voice` block changes. `vo.py --parts` when its lines come back like different takes |
 | The owner's own recording, as it is or re-voiced by their clone (a voice changer) | A take of them reading the script, again every time a line changes | Their real rhythm, accent and breaths | Not built. A recording has no word times: it needs an alignment step that writes the same `<id>.json` as `vo.py`, and one clip per line |
 
 Take the second when the owner wants to sound like themselves and still wants the script to stay text
@@ -151,16 +152,20 @@ one request per line, on 2026-12-05. Measured, not heard:
   more: extra words, a pause of a second inside a phrase, a short name of letters swallowed (three
   letters said in 0.2 s and heard by two speech models as two). Budget the script's characters
   about twice, tell the owner so before the pass, and keep every take: `audio/takes/<id>/t<n>.mp3`
-  with its timings, and a note of which take the film uses.
+  with its timings, and a note of which take the film uses (`unscripted.py --takes` lists a line's
+  takes and says which one its clip is).
 - **Judge a take by numbers before anyone listens**: its transcript against the text, its pace
   (keep the film's lines within about 2.6 to 4.1 words a second), the longest gap between two
-  words, the time over each short name, and the next item.
+  words, the time over each short name, and the next item. `unscripted.py` measures the sound in
+  the gaps and the next item.
 - **A clip can carry a sound after its last word.** Six of the film's 31 clips had a silence of 0.2 to 0.4 s
   after the line and then a burst as loud as the speech, to the end of the file. The character
   timings count it as part of the last word, so nothing flags it, and in the mix it sounded to a
   speech model like extra words. Find it by the clip's own level: a silence of 0.2 s or more that
   starts after the last word has begun, with sound after it. Put the second where the silence
-  starts in `voice.ends` and `timeline.py` leaves the rest out.
+  starts in `voice.ends` and `timeline.py` leaves the rest out. `unscripted.py` looks for this and
+  names the second. Run later over this film's clips it found those six, each within 0.06 s of the
+  second picked by hand, and nothing in the 31 clips of the stock voice the film had before.
 - **A pause can hide an "uh".** A transcript of a whole clip reads clean, because speech models
   drop fillers. Cut out each word that takes much longer than its letters need (0.7 s or more to
   the next word), with the word before and the word after, and ask two speech models what is said
@@ -202,7 +207,7 @@ one request per line, on 2026-12-05. Measured, not heard:
 ## What a second film found: a part in one request
 
 A second film (25 lines, 214 s, a new script, the same owner, the pattern's settings as written
-above) was voiced three ways the same day, to try the guess that stood here. Measured, not heard:
+above) was voiced three ways the same day. Measured, not heard:
 
 | Take | How | Sound the script did not ask for | What else |
 |---|---|---|---|
@@ -215,24 +220,80 @@ above) was voiced three ways the same day, to try the guess that stood here. Mea
   (the character times say where to look), with a few milliseconds of fade. The voice ran a
   question straight into the line after it, and two sentences that belong together into each
   other: one line lost its last word to the cut. Take those lines from another take.
+  `vo.py --parts` is this, and it does not cut where there is no pause (next section).
 - **Measure the sound between words.** A clone at this stability holds an "and", hesitates or adds
   a word, and a transcript drops most of it. The measure: a gap between two words, by the
   provider's own character times, of 0.4 s or more in which 0.3 s is louder than about -33 dB. The
   line where it was largest (1.6 s) was the line where the transcript did show added words.
+  `unscripted.py` is this measure.
 - **The provider's request stitching** (`previous_request_ids`, at most three, read from each
   response's `request-id` header) keeps one clip per line and was no cleaner than plain requests.
-  Two of its twelve clips in the film had the burst after the last word described above.
+  Two of its twelve clips in the film had the burst after the last word described above. It is
+  not in `vo.py`. By these numbers, what it gave that film was one more take of each line, and
+  saying a line again with `vo.py` gives that with no request ids to keep.
 - **Pick per line, then level.** The film took each line from the take with the least such sound
   and a clean cut: twelve from the parts, twelve stitched, one plain. The picked clips sat 4 dB
   apart before leveling.
 - **Pace by line does not tell takes apart.** It ran from about 3.4 to 6.3 syllables a second in
   every take, the one-request take included: it follows the words (numbers and names are slow).
 
-None of the three is in `vo.py` yet: that film used small tools of its own. Whether lines from two
-takes sound like one reading is for the owner's ear.
+Whether lines from two takes sound like one reading is for the owner's ear.
+
+## Voicing a film by part
+
+For a cloned voice whose lines come back like different takes. A stock voice does not need it.
+
+1. **Name the parts** in the `voice` block of `film.json`, each part's lines in the script's order:
+   `"parts": {"idea": ["hook", "why", "what"], "demo": ["ask", "search", "answer"]}`. The parts of
+   the progress bar are a start. The parts that were measured had two to eight lines, 211 to 850
+   characters, and came back 11 to 48 s long.
+2. **`vo.py --parts --dry-run`** lists the requests and their characters and calls nothing.
+   **`vo.py --parts`** makes them: one request per part, its lines as one text with a blank line
+   between them. What comes back is kept as it is, `audio/parts/<part>/t<n>.mp3` with its timings.
+3. **Each part is cut into its lines** at the quietest 30 ms between two lines, never before the
+   end of a line's last letter by the character times. Every cut is printed: its second, and how
+   far under the part's speech the sound is there. A line becomes a take,
+   `audio/takes/<id>/t<n>.mp3` with its timings on the clip's own clock, and the line's clip in
+   `audio/vo` when it has none. A clip that is there is left alone.
+4. **Where there is no pause, nothing is cut.** Less than 25 dB under the speech means the voice ran
+   one line into the next: neither line is written, and both are named. From 25 to 31 dB the cut
+   is made and called thin: listen to that end and that start.
+5. **`vo.py` without `--parts` then says every line that has no clip**, one request each, with its
+   neighbours as text.
+6. **Measure, then pick per line.** `unscripted.py --takes` lists each line's clip and takes with
+   the sound the script does not have, between two words and after the last one, and says which
+   take the clip is. A take is put in use by copying its two files over the clip's in `audio/vo`.
+   For one more take of a part, `vo.py --parts --again <part>`. For one more of a line, move its
+   clip's two files into `audio/takes/<id>/` under the next number and run `vo.py`.
+7. **Level the lines** (`"level_lines": true`), because clips from different requests sit at
+   different levels, and put the second `unscripted.py` names for a sound after a last word in
+   `voice.ends`.
+8. **Then as for any voice**: a transcript of every clip, and two speech models over each long gap.
+
+`vo.py --parts --recut` cuts the takes that are there once more and calls nothing: to see the cuts
+again, or after the script changed (a line whose words changed after its take is not cut).
+`audio/parts/<part>/t<n>.cut.json` keeps every cut and which take each line became.
+
+What this rests on: the second film's five saved parts, cut again with no new request. Of the 20
+boundaries it cut 16, one of them thin at 26 dB under the speech and the others at 34 to 55 dB. It
+refused four, at 8, 11, 14 and 22 dB, where that film had counted three with no pause (its notes
+do not say which three). The 17 lines it wrote were byte for byte that film's own cut of them, and
+the eight it refused were lines that film took from another take. So the two thresholds, 25 and
+31 dB, are fitted to 20 boundaries of one voice: read the printed numbers, not only the verdict.
+
+Over the same three takes `unscripted.py` reads 5.5 s between words in 7 lines, 2.1 s in 5 and
+5.5 s in 9. That is a little more than the table above, because that film's own tool timed one
+space or one mark of punctuation at a time and this one times the whole gap between two words. It
+found a sound after the last word in one clip of the first take, none of the second and two of
+the third. A finding is a place to listen at, not a verdict. The time the provider gives a comma
+or a full stop may hold the end of the word before it, which this measure would count as sound in
+the gap: a guess, not checked.
 
 ## Not tested yet
 
+- **`vo.py --parts` against the provider.** Its request has the same three fields the second
+  film's own tool sent. In this skill it has run only against a stand-in that answered with that
+  film's saved audio.
 - **Raising stability for a whole film.** It changes the sound the owner picked by ear, so it is
   theirs to choose, with a new listening test.
 - **The newer model in the pipeline.** `previous_text` and `next_text`, and captions from timings
@@ -279,7 +340,8 @@ film remade this way found.
 2. **Set the `voice` block** to the pattern above, with the id in `ELEVENLABS_VOICE_ID` if the
    config is in git.
 3. **Three lines first.** `vo.py --sample` with the film's hardest lines, leveled, to the owner.
-   Voice the rest only after they have heard them: `vo.py --dry-run` counts the clips.
+   Voice the rest only after they have heard them: `vo.py --dry-run` counts the clips, and
+   "Voicing a film by part" is the way to voice them when lines come back like different takes.
 4. **Transcribe and read every clip.** A new voice mishears differently: `heard_as` gets only the
    differences that come up.
 5. **Lay the film out again.** Keep the scenes and their order, but not their lengths, when the new

@@ -91,10 +91,17 @@ cut does not have.
 | `settings` | Passed as `voice_settings`: `stability`, `similarity_boost`, `style`, `use_speaker_boost`, `speed` | the provider's |
 | `candidates`, `sample_lines` | `{name: voice id}` and line ids for `vo.py --sample NAME`, to try a voice before choosing. A candidate can also be `{"voice_id": ..., "model": ..., "settings": {...}}` to try a model or settings on the same voice: what it leaves out is the film's | none |
 | `level_lines` | `true`: `timeline.py` brings every line to the level of the middle one (the spoken part of each clip, measured). For a voice whose clips come back at different levels, as a cloned voice at a low stability does; a stock voice does not need it | off: the clips are mixed as they are |
-| `ends` | `{line id: second of its clip}`: where the line really ends, for a clip that came back with a sound after its last word. `timeline.py` leaves the rest of the clip out. `references/voice.md` says how to find them | none |
+| `ends` | `{line id: second of its clip}`: where the line really ends, for a clip that came back with a sound after its last word. `timeline.py` leaves the rest of the clip out. `unscripted.py` finds them and names the second | none |
+| `parts` | `{part name: [line id, ...]}`: the lines each request of `vo.py --parts` says together, for a cloned voice whose lines come back like different takes when each is its own request. A part's lines are in the order of `audio/lines.json`, and no line is in two parts. A line in no part is left to `vo.py` without `--parts`, which does not read this key | none |
 
 Each line is sent with its neighbours in `lines.json` as context, so a line voiced while it sits
-between the wrong neighbours may be read with the wrong rise or fall.
+between the wrong neighbours may be read with the wrong rise or fall. A part is sent as one text,
+with a blank line between its lines and no neighbours.
+
+`vo.py --parts` keeps what each request returned in `audio/parts/<part>/t<n>.mp3` with its timings
+and a `t<n>.cut.json` (where it was cut, and which take each line became), writes each line it
+could cut as a take, `audio/takes/<line id>/t<n>.mp3` + `.json`, and gives a line with no clip in
+`audio/vo` that take as its clip. `voice.md`, "Voicing a film by part", has the steps.
 
 `voice.md` has the settings an owner chose for their own cloned voice, and the listening test.
 
