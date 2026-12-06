@@ -182,42 +182,22 @@ one request per line, on 2026-12-05. Measured, not heard:
 - **Leveling a short clip**: the one-line `loudnorm` in the listening test does not reach its
   target on a clip of a few seconds. Measure the clip, apply the difference as plain gain, and put
   one limiter over the joined file.
-- **How much air.** The earlier voice spoke for 175 s of 196, this one for 130 s. Scenes kept
-  their lengths and the music its order; each line starts later in its scene by about a third of
-  the scene's spare time, never more than a second, and a scene whose picture has its own clock
-  (a recording) keeps the picture and moves the line.
-
-## What a second film found: a part in one request
-
-A second film (25 lines, 214 s, a new script, the same owner, the pattern's settings as written
-above) was voiced three ways the same day, to try the guess that stood here. Measured, not heard:
-
-| Take | How | Sound the script did not ask for | What else |
-|---|---|---|---|
-| 1 | One request per line, neighbours as text (`vo.py`) | 5.3 s in 7 lines | A speech model heard added words in four lines |
-| 2 | One request per part of the film (five requests), cut into lines | 1.7 s in 4 lines | Three of 20 boundaries had no pause to cut at |
-| 3 | One request per line, each given the ids of the three requests before it | 5.5 s in 9 lines | Two lines had a stray word; said again, both came back clean |
-
-- **A part in one request is the cleanest, and cannot give every line.** Send the part as one text
-  with a blank line between its lines, and cut the audio at the quietest moment by each boundary
-  (the character times say where to look), with a few milliseconds of fade. The voice ran a
-  question straight into the line after it, and two sentences that belong together into each
-  other: one line lost its last word to the cut. Take those lines from another take.
-- **Measure the sound between words.** A clone at this stability holds an "and", hesitates or adds
-  a word, and a transcript drops most of it. The measure: a gap between two words, by the
-  provider's own character times, of 0.4 s or more in which 0.3 s is louder than about -33 dB. The
-  line where it was largest (1.6 s) was the line where the transcript did show added words.
-- **The provider's request stitching** (`previous_request_ids`, at most three, read from each
-  response's `request-id` header) keeps one clip per line and was no cleaner than plain requests.
-  Two of its twelve clips in the film had the burst after the last word described above.
-- **Pick per line, then level.** The film took each line from the take with the least such sound
-  and a clean cut: twelve from the parts, twelve stitched, one plain. The picked clips sat 4 dB
-  apart before leveling.
-- **Pace by line does not tell takes apart.** It ran from about 3.4 to 6.3 syllables a second in
-  every take, the one-request take included: it follows the words (numbers and names are slow).
-
-None of the three is in `vo.py` yet: that film used small tools of its own. Whether lines from two
-takes sound like one reading is for the owner's ear.
+- **Cut the scenes to the voice.** The earlier voice spoke for 175 s of 196, this one for 130 s. The
+  first cut kept every scene's length and the music's order, with each line starting a little later
+  in its scene. The owner watched it against the older film and found it worse: more pauses, and
+  picture and sound less tightly timed. The second cut gave each scene the length its line needs in
+  this voice (the line, a lead of 0.15 to 0.5 s and about half a second after it, on the beat grid)
+  and came out 31 s shorter, with under a second between lines at the median. Do that from the
+  start when the new voice says the script more than a tenth faster.
+- **Then the music has to be laid out again.** Sections of the bed join on its phrase boundaries, so
+  a drop can only fall on a multiple of the phrase length. Choose the scene lengths of each part so
+  that the word a drop belongs to starts on one, and give back within the part whatever one scene
+  takes. `bed.py` shows the bed's shape; fewer, longer sections mean fewer joins.
+- **Where a scene's picture has its own clock** (a recording), keep the picture and move the line,
+  or cut the recording's shots to the words; do not leave words and picture to drift apart.
+- **A line can be edited instead of voiced again.** Cutting words off the front of a clip costs
+  nothing: cut in the silence between two words, drop those characters from the timings and shift
+  the rest. Keep the edit beside the takes and say in the README that it is not a take.
 
 ## Not tested yet
 
@@ -270,10 +250,12 @@ film remade this way found.
    Voice the rest only after they have heard them: `vo.py --dry-run` counts the clips.
 4. **Transcribe and read every clip.** A new voice mishears differently: `heard_as` gets only the
    differences that come up.
-5. **Lay the lines out again.** Keep the scene list and the music's order when every line still fits
-   its scene (`plan.py` says so): then the seams stay on their bars and the footage is not cut
-   again. Set each line's start in `at`, a tenth of a second or more into its scene, and run
-   `timeline.py`.
+5. **Lay the film out again.** Keep the scenes and their order, but not their lengths, when the new
+   voice is more than about a tenth faster or slower: give each scene the length its line needs,
+   and lay the music out again so its turns still fall on their words ("What the first whole film
+   found" has how). A film whose lines merely still fit their old scenes has more pauses than the
+   one it came from, and its owner will see it. Set each line's start in `at`, a tenth of a second
+   or more into its scene, and run `timeline.py`.
 6. **Take every cue again** from the new word times, in every scene. A cue left from the old voice
    puts text on the wrong word and nothing fails loudly: the deeper pass is what finds it.
 7. **Render, gate, deeper pass**, as for any film, with `deep_audio.py --new` over every line.
