@@ -2,9 +2,11 @@
 // Checks the repo conventions in CLAUDE.md that `claude plugin validate` does not know about.
 // Zero dependencies. Run from anywhere:
 //
-//   node scripts/check-repo.mjs                 # conventions only
-//   node scripts/check-repo.mjs --base <ref>    # also require a version bump on plugins whose
-//                                               # files (or symlinked skills) changed since <ref>
+//   node scripts/check-repo.mjs                 # conventions, and version bumps against the upstream
+//                                               # branch (what this push would add), if there is one
+//   node scripts/check-repo.mjs --base <ref>    # version bumps against <ref> instead: the bundle
+//                                               # version when skills/ or plugins/ changed, and each
+//                                               # hook plugin whose files (or linked skills) changed
 //
 // Exit 1 on any error. Warnings print but do not fail.
 
@@ -22,12 +24,29 @@ const warnings = [];
 const error = (msg) => errors.push(msg);
 const warn = (msg) => warnings.push(msg);
 
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+const git = (...args) =>
+  execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const readJson = (rel) => JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));
 const tracked = git('ls-files').split('\n').filter(Boolean);
+// Files under these paths changed since <ref>, committed or not.
+const changedSince = (ref, ...paths) => [
+  ...new Set(
+    git('diff', '--name-only', `${ref}...HEAD`, '--', ...paths).split('\n')
+      .concat(git('diff', '--name-only', 'HEAD', '--', ...paths).split('\n'))
+      .filter(Boolean),
+  ),
+];
 
 const baseArg = process.argv.indexOf('--base');
 let base = baseArg > -1 ? process.argv[baseArg + 1] ?? '' : '';
+// With no --base, compare with the upstream branch, so a run before a push sees what the push adds.
+if (baseArg === -1) {
+  try {
+    base = git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}');
+  } catch {
+    // No upstream (a fresh clone of a fork, a detached HEAD): conventions only.
+  }
+}
 // A push that creates a branch reports an all-zero "before" SHA, and a shallow clone may not have
 // the base at all. Either way there is nothing to diff against.
 if (base) {
@@ -173,9 +192,7 @@ for (const name of pluginDirs) {
     } catch {
       // New plugin, or the base predates it: nothing to compare.
     }
-    const watched = [dir, ...(linkedPaths[name] ?? [])];
-    const changed = git('diff', '--name-only', `${base}...HEAD`, '--', ...watched).split('\n').filter(Boolean)
-      .concat(git('diff', '--name-only', 'HEAD', '--', ...watched).split('\n').filter(Boolean));
+    const changed = changedSince(base, dir, ...(linkedPaths[name] ?? []));
     if (baseVersion && changed.length && baseVersion === manifest.version)
       error(`${manifestPath}: ${changed.length} file(s) changed since ${base} (${changed[0]}...) but version is still ${baseVersion}`);
   }
@@ -195,6 +212,22 @@ const versionHeading = new RegExp(`^## ${codex.version.replaceAll('.', '\\.')} -
 if (!versionHeading.test(changelog)) error(`CHANGELOG.md: no "## ${codex.version} - yyyy-mm-dd" section for the bundle version`);
 const codexMarket = readJson('.agents/plugins/marketplace.json');
 if (!codexMarket.plugins.some((p) => p.name === codex.name)) error(`.agents/plugins/marketplace.json: no entry for ${codex.name}`);
+
+// --- every change that reaches installs comes with a new bundle version ---------------------------
+// Claude Code keys skill plugins on the commit SHA, but Codex installs the bundle by its version, and
+// the version is what tells anyone else there is an update. So a push that changes skills/ or plugins/
+// carries a bump, patch at least.
+if (base) {
+  let baseVersion = null;
+  try {
+    baseVersion = JSON.parse(git('show', `${base}:plugin.json`)).version;
+  } catch {
+    // The base predates plugin.json: nothing to compare.
+  }
+  const changed = changedSince(base, 'skills', 'plugins');
+  if (baseVersion && changed.length && baseVersion === portable.version)
+    error(`plugin.json: ${changed.length} file(s) under skills/ or plugins/ changed since ${base} (${changed[0]}...) but the bundle version is still ${baseVersion}; bump it in the same push (see "Versioning a change" in CLAUDE.md)`);
+}
 
 // --- scripts parse ------------------------------------------------------------------------------
 for (const f of tracked.filter((f) => /\.(mjs|js)$/.test(f))) {

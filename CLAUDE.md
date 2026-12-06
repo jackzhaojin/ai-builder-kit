@@ -53,7 +53,7 @@ plugin-name/
 
 Claude Code dereferences a symlink that points elsewhere in the marketplace when it installs from GitHub, so the cached plugin is self-contained (verified 2026-10-25 against a git-hosted install). A local-path marketplace skips such links, so test hook plugins with `claude --plugin-dir plugins/<name>`, which follows them in place.
 
-The symlink means a change to the skill does not touch the plugin folder, so the folder's commit SHA does not move. That is why hook plugins pin `version` in their `plugin.json` (and only there, not in the marketplace entry): bump it whenever the hook or a linked skill changes. `node scripts/check-repo.mjs --base <ref>` fails when you forget, and CI runs it against the previous commit.
+The symlink means a change to the skill does not touch the plugin folder, so the folder's commit SHA does not move. That is why hook plugins pin `version` in their `plugin.json` (and only there, not in the marketplace entry): bump it whenever the hook or a linked skill changes. `node scripts/check-repo.mjs` fails when you forget (against the upstream branch, or `--base <ref>`), and CI runs it against the previous commit.
 
 ## Development
 
@@ -112,26 +112,27 @@ The scripts were split out of a real film's own scripts and proven against it: w
 ## Release checklist
 
 1. Before changing an existing skill, decide what the change means for people who already use it (see "Versioning a change" below). Then edit it. Keep `SKILL.md` under 500 lines; move detail to `references/`.
-2. Validate: `node scripts/check-repo.mjs`, `claude plugin validate skills --strict` and `claude plugin validate .claude-plugin/marketplace.json --strict`. Codex has no validator CLI; check-repo confirms the Codex and portable manifests agree. CI runs all of this plus ShellCheck.
-3. New skill: add a README.md row (alphabetical, with the Last Modified date) and a `.claude-plugin/marketplace.json` entry (copy an existing skill entry, no `version`). Changed skill: bump its Last Modified date, and if a hook plugin symlinks it, bump that plugin's `version`.
-4. Commit in Conventional Commits format with provenance footers (the `jack-git-commit` skill), then push. This repo is public, so read the diff first.
+2. Validate: `node scripts/check-repo.mjs` (it also compares with the upstream branch and fails when `skills/` or `plugins/` changed without a version bump), `claude plugin validate skills --strict` and `claude plugin validate .claude-plugin/marketplace.json --strict`. Codex has no validator CLI; check-repo confirms the Codex and portable manifests agree. CI runs all of this plus ShellCheck.
+3. New skill: add a README.md row (alphabetical, with the Last Modified date) and a `.claude-plugin/marketplace.json` entry (copy an existing skill entry, no `version`). Changed skill: bump its Last Modified date, and if a hook plugin symlinks it, bump that plugin's `version`. Either way, bump the bundle version in the same push (see "Cutting a release").
+4. Commit in Conventional Commits format with provenance footers (the `jack-git-commit` skill), then push it with its release tag. This repo is public, so read the diff first.
 5. Consumers get it on their next update (see "Keeping it up to date" in README.md). Jack's laptop: run the `update-skills` skill or `../jack-dev-server-configs/local/update-skills.sh`.
 
 ### Versioning a change
 
-Decide this before you edit an existing skill, not when you cut the release. For most users a push to `main` is the release: Claude Code skill plugins, the Claude Code bundle and `npx skills` installs carry no version, so they take the latest commit on their next update. Codex installs the bundle by its version number, so Codex users get nothing, new skills included, until a release changes that number.
+Every push that changes anything under `skills/` or `plugins/` bumps the bundle version in the same push, so every update has a number (Jack, 2026-12-05). Claude Code skill plugins, the Claude Code bundle and `npx skills` installs carry no version and follow the latest commit, so they see each push either way. Codex installs the bundle by its version number, so it sees nothing, new skills included, until the number moves, and the number is how anyone else tells there is an update. `check-repo.mjs` fails when the number did not move. Decide which number before you edit an existing skill, not after.
 
 | Change | What to do |
 |--------|------------|
-| New skill | Add it any time. Nobody depends on it yet, so it cannot break anyone. Pick a name and trigger phrases that do not collide with the existing skills, since bundle users get it in every session. It reaches Codex users in the next minor release |
-| Fix or doc change, same behavior | Push. It goes in the next patch release |
-| Incremental change to an existing skill: a new capability, flag, script or reference, old behavior unchanged (the same inputs give the same output) | Push. It goes in the next patch release, like a fix. An incremental change gets an incremental version (3.3.0 to 3.3.1), never a minor one, however large the diff (Jack, 2026-12-05) |
-| Changes what users already rely on: a trigger, step, script flag, file format, output or default is renamed, removed or changed | Look for a way to make it opt-in first, the way `"seams"` in `project-story-video` leaves a cut without it byte for byte the same. If it has to break, make it a `!` commit and cut a major release right away, with a Breaking changelog bullet that says what users have to do |
+| New skill | Minor bump in the same push. Add it any time: nobody depends on it yet, so it cannot break anyone. Pick a name and trigger phrases that do not collide with the existing skills, since bundle users get it in every session |
+| Fix or doc change, same behavior | Patch bump in the same push |
+| Incremental change to an existing skill: a new capability, flag, script or reference, old behavior unchanged (the same inputs give the same output) | Patch bump in the same push, like a fix. An incremental change gets an incremental version (3.3.0 to 3.3.1), never a minor one, however large the diff (Jack, 2026-12-05) |
+| Changes what users already rely on: a trigger, step, script flag, file format, output or default is renamed, removed or changed | Look for a way to make it opt-in first, the way `"seams"` in `project-story-video` leaves a cut without it byte for byte the same. If it has to break, make it a `!` commit with a major bump in the same push, and a Breaking changelog bullet that says what users have to do |
+| Only the repo's own files change (README, CLAUDE.md, CI, `scripts/`) | No bump: installs do not change. Note it under Repo in the next release |
 | Skill is symlinked into a hook plugin | Also bump that plugin's `version` (check-repo fails if you forget) |
 
 ### Cutting a release
 
-Not every push is a release. Cut one when a batch of changes is worth naming, and right away for a breaking change (a `!` commit).
+Every push that changes `skills/` or `plugins/` is a release. Several commits in one push share one bump; two pushes get two numbers.
 
 1. Pick the number from the changes since the last tag (`git log v<last>..HEAD --oneline`): major when a skill changes behavior users have to know about, minor only for a new skill, patch for everything else: fixes, docs and incremental changes to a skill that already exists. v3.3.0 was cut as a minor for an incremental change before this rule was written; do not take it as the example.
 2. Set it in all three places: `plugin.json`, `.codex-plugin/plugin.json` and the top-level `version` in `.claude-plugin/marketplace.json`. Never on individual skill entries.
