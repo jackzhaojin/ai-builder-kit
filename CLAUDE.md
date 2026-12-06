@@ -125,7 +125,7 @@ Decide this before you edit an existing skill, not when you cut the release. For
 |--------|------------|
 | New skill | Add it any time. Nobody depends on it yet, so it cannot break anyone. Pick a name and trigger phrases that do not collide with the existing skills, since bundle users get it in every session. It reaches Codex users in the next minor release |
 | Fix or doc change, same behavior | Push. It goes in the next patch release |
-| New capability, old behavior unchanged (the same inputs give the same output) | Push. Minor release |
+| Incremental change to an existing skill: a new capability, flag, script or reference, old behavior unchanged (the same inputs give the same output) | Push. It goes in the next patch release, like a fix. An incremental change gets an incremental version (3.3.0 to 3.3.1), never a minor one, however large the diff (Jack, 2026-12-05) |
 | Changes what users already rely on: a trigger, step, script flag, file format, output or default is renamed, removed or changed | Look for a way to make it opt-in first, the way `"seams"` in `project-story-video` leaves a cut without it byte for byte the same. If it has to break, make it a `!` commit and cut a major release right away, with a Breaking changelog bullet that says what users have to do |
 | Skill is symlinked into a hook plugin | Also bump that plugin's `version` (check-repo fails if you forget) |
 
@@ -133,7 +133,7 @@ Decide this before you edit an existing skill, not when you cut the release. For
 
 Not every push is a release. Cut one when a batch of changes is worth naming, and right away for a breaking change (a `!` commit).
 
-1. Pick the number from the changes since the last tag (`git log v<last>..HEAD --oneline`): major when a skill changes behavior users have to know about, minor for a new skill or capability, patch for fixes and docs.
+1. Pick the number from the changes since the last tag (`git log v<last>..HEAD --oneline`): major when a skill changes behavior users have to know about, minor only for a new skill, patch for everything else: fixes, docs and incremental changes to a skill that already exists. v3.3.0 was cut as a minor for an incremental change before this rule was written; do not take it as the example.
 2. Set it in all three places: `plugin.json`, `.codex-plugin/plugin.json` and the top-level `version` in `.claude-plugin/marketplace.json`. Never on individual skill entries.
 3. Add a `## X.Y.Z - yyyy-mm-dd` section at the top of `CHANGELOG.md`, grouped as Breaking, Added, Fixed, Changed and Repo, one bullet per skill that names it in backticks. Write it for someone who installed the skill, not for a reviewer of the code.
 4. Run `node scripts/check-repo.mjs` (it fails without the changelog section), commit as `chore(release): vX.Y.Z`, then tag and push both: `git tag -a vX.Y.Z -m "vX.Y.Z"`, `git push`, `git push origin vX.Y.Z`.

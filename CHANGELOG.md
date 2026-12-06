@@ -5,8 +5,8 @@ What changed in each release of ai-builder-kit, newest first. One version covers
 Installs do not wait for a release. Skill entries carry no version, so every push to `main` that touches a skill reaches users on their next update (see "Keeping it up to date" in [README.md](README.md)). A release is a checkpoint that says what those pushes added up to.
 
 - **Major**: a skill changes behavior that users have to know about, such as a `!` commit
-- **Minor**: a new skill or a new capability in one
-- **Patch**: fixes and docs
+- **Minor**: a new skill
+- **Patch**: fixes, docs and incremental changes to a skill that already exists, a new capability in one included (since 3.3.0; up to then such a change was a minor)
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
