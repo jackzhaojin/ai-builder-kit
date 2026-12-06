@@ -155,12 +155,18 @@ one request per line, on 2026-12-05. Measured, not heard:
 - **Judge a take by numbers before anyone listens**: its transcript against the text, its pace
   (keep the film's lines within about 2.6 to 4.1 words a second), the longest gap between two
   words, the time over each short name, and the next item.
-- **A clip can carry a sound after its last word.** Five of 31 clips had a silence of 0.2 to 0.4 s
+- **A clip can carry a sound after its last word.** Six of the film's 31 clips had a silence of 0.2 to 0.4 s
   after the line and then a burst as loud as the speech, to the end of the file. The character
   timings count it as part of the last word, so nothing flags it, and in the mix it sounded to a
   speech model like extra words. Find it by the clip's own level: a silence of 0.2 s or more that
   starts after the last word has begun, with sound after it. Put the second where the silence
   starts in `voice.ends` and `timeline.py` leaves the rest out.
+- **A pause can hide an "uh".** A transcript of a whole clip reads clean, because speech models
+  drop fillers. Cut out each word that takes much longer than its letters need (0.7 s or more to
+  the next word), with the word before and the word after, and ask two speech models what is said
+  in that piece: one take turned out to say "So, uh, contributing", and another had a stumble on
+  "who". Do this for every take before choosing, not after the render; a watch of the sheets is
+  what found it here, as a scene that held only its title for three seconds.
 - **Level the lines.** `"level_lines": true` in the `voice` block brings every line to the level of
   the middle one in the mix. Without it the lines sat up to 6 dB apart.
 - **Transcribe the voice by itself.** A transcript of the finished mix heard words that were not
