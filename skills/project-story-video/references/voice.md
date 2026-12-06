@@ -199,6 +199,38 @@ one request per line, on 2026-12-05. Measured, not heard:
   nothing: cut in the silence between two words, drop those characters from the timings and shift
   the rest. Keep the edit beside the takes and say in the README that it is not a take.
 
+## What a second film found: a part in one request
+
+A second film (25 lines, 214 s, a new script, the same owner, the pattern's settings as written
+above) was voiced three ways the same day, to try the guess that stood here. Measured, not heard:
+
+| Take | How | Sound the script did not ask for | What else |
+|---|---|---|---|
+| 1 | One request per line, neighbours as text (`vo.py`) | 5.3 s in 7 lines | A speech model heard added words in four lines |
+| 2 | One request per part of the film (five requests), cut into lines | 1.7 s in 4 lines | Three of 20 boundaries had no pause to cut at |
+| 3 | One request per line, each given the ids of the three requests before it | 5.5 s in 9 lines | Two lines had a stray word; said again, both came back clean |
+
+- **A part in one request is the cleanest, and cannot give every line.** Send the part as one text
+  with a blank line between its lines, and cut the audio at the quietest moment by each boundary
+  (the character times say where to look), with a few milliseconds of fade. The voice ran a
+  question straight into the line after it, and two sentences that belong together into each
+  other: one line lost its last word to the cut. Take those lines from another take.
+- **Measure the sound between words.** A clone at this stability holds an "and", hesitates or adds
+  a word, and a transcript drops most of it. The measure: a gap between two words, by the
+  provider's own character times, of 0.4 s or more in which 0.3 s is louder than about -33 dB. The
+  line where it was largest (1.6 s) was the line where the transcript did show added words.
+- **The provider's request stitching** (`previous_request_ids`, at most three, read from each
+  response's `request-id` header) keeps one clip per line and was no cleaner than plain requests.
+  Two of its twelve clips in the film had the burst after the last word described above.
+- **Pick per line, then level.** The film took each line from the take with the least such sound
+  and a clean cut: twelve from the parts, twelve stitched, one plain. The picked clips sat 4 dB
+  apart before leveling.
+- **Pace by line does not tell takes apart.** It ran from about 3.4 to 6.3 syllables a second in
+  every take, the one-request take included: it follows the words (numbers and names are slow).
+
+None of the three is in `vo.py` yet: that film used small tools of its own. Whether lines from two
+takes sound like one reading is for the owner's ear.
+
 ## Not tested yet
 
 - **Raising stability for a whole film.** It changes the sound the owner picked by ear, so it is
