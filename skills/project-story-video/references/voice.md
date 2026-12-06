@@ -333,6 +333,16 @@ Measured, then cut and rendered; not yet heard by the owner:
   where it is in the scene; one after the last word keeps its distance from it. Then set by hand
   the scenes whose picture has its own clock (the music's beats, a cut on a word inside footage,
   an end card on the last hit), and every hard cut back onto the beat grid.
+- **Listen for fillers before choosing a take.** Speech models drop "um" and "uh" from a plain
+  transcript, so a clean transcript does not mean a clean take. Run whisper.cpp (`whisper-cli`) on
+  each take with a prompt full of fillers (for example `--prompt "Um, so, uh, I mean, um."`), which
+  makes it write them down. Trust a filler it finds between two words only when two models agree.
+  Ignore one at the very start of a take, because the prompt makes the model put a token there in
+  almost every take. Choose a take without a filler between words. If none is clean, silence the
+  filler in place with a short fade, cutting between the quiet points either side (taken from the
+  provider's letter times and the sound's own level, not the model's word times). Then check that
+  the next word's first sound is still there. If the filler runs straight into a word, voice the
+  line again by itself.
 
 ## Not tested yet
 
