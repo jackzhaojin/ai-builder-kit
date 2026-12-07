@@ -10,6 +10,13 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.3 - 2026-12-06
+
+### Added
+
+- `project-story-video`: an optional review by Gemini after the test gate, for owners who have Google's Antigravity CLI (`agy`) and a Google AI Pro subscription. Gemini watches and listens to the render itself and can catch what a transcript cannot, such as a word whose start was cut off or a word said with the wrong vowel. The new `references/gemini-review.md` covers asking the owner first (the film goes to Google and uses their quota), how to hand it the video (its `read_file` tool, not an `@` mention), a probe clip for a new setup, the prompt, cost and time, and how far to trust it: on one film 2 of 16 findings were real defects nothing else caught and about half were false, so every finding is checked before anyone acts on it. `scripts/gemini_review.py` runs it, checks that only `read_file` was used, and writes the findings in order of time; `--dry-run` and `--parse` call nothing. Nothing else in the skill changes, and nothing needs `agy`.
+- `project-story-video`: `references/voice.md` says how to fix a word the voice says wrong by respelling it only for the voice and putting the script's spelling back in the clip's character times, and to check the first word of a clip after a lead-in cut.
+
 ## 3.3.2 - 2026-12-05
 
 ### Added
