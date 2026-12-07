@@ -92,12 +92,13 @@ Then restart the ChatGPT desktop app, open the Plugins Directory, choose the **A
 
 ## Keeping it up to date
 
-Skill plugins carry no pinned version, so Claude Code keys updates on the commit SHA and every push to `main` that touches a skill is an update. The guarded plugin pins a version in its `plugin.json` and updates when that number moves. Pull updates with whichever path you installed from:
+Skill plugins carry no pinned version, so Claude Code uses the latest commit as their version and every push to `main` is an update. The `ai-builder-kit` bundle takes its version from `plugin.json` in both Claude Code and Codex, and the guarded plugin from its own `plugin.json`; those update when the number moves, which is why every push that changes a skill bumps it. Auto-update is off by default for marketplaces outside Anthropic's, so pull updates with whichever path you installed from. The whole flow, animated: [docs/marketplace-versioning.md](docs/marketplace-versioning.md).
+
 
 | Installed with | Update with |
 |----------------|-------------|
 | `npx skills` | `npx skills update -g -y` (global) or `npx skills update -p -y` (inside a project) |
-| Claude Code marketplace | `/plugin update` in a session, or `claude plugin marketplace update ai-builder-kit` followed by `claude plugin update <name>@ai-builder-kit` |
+| Claude Code marketplace | `claude plugin marketplace update ai-builder-kit`, then `claude plugin update <name>@ai-builder-kit` for each installed plugin, then restart (in a session: `/plugin marketplace update ai-builder-kit`, or turn on auto-update for the marketplace under `/plugin`) |
 | Codex marketplace | `codex plugin marketplace upgrade ai-builder-kit`, or reinstall from the Plugins Directory in the desktop app |
 
 What changed is summed up per release in [CHANGELOG.md](CHANGELOG.md), and each release is tagged `vX.Y.Z`. The release number labels a checkpoint; it does not gate updates.
@@ -113,6 +114,7 @@ What changed is summed up per release in [CHANGELOG.md](CHANGELOG.md), and each 
 | `plugin.json` | The bundle's manifest in the portable [Agent Plugins](https://agent-plugins.org) format, which Codex reads first |
 | `.codex-plugin/plugin.json` | Codex's older manifest location, kept as a fallback |
 | `CHANGELOG.md` | What changed in each release |
+| `docs/` | How the kit works for the people using it, starting with [marketplace versioning](docs/marketplace-versioning.md) |
 | `scripts/check-repo.mjs` | Convention checks that `claude plugin validate` does not cover |
 | `.github/workflows/validate.yml` | CI: the convention checks, the Claude Code validator and ShellCheck on every push and PR |
 

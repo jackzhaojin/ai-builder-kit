@@ -214,9 +214,9 @@ const codexMarket = readJson('.agents/plugins/marketplace.json');
 if (!codexMarket.plugins.some((p) => p.name === codex.name)) error(`.agents/plugins/marketplace.json: no entry for ${codex.name}`);
 
 // --- every change that reaches installs comes with a new bundle version ---------------------------
-// Claude Code keys skill plugins on the commit SHA, but Codex installs the bundle by its version, and
-// the version is what tells anyone else there is an update. So a push that changes skills/ or plugins/
-// carries a bump, patch at least.
+// Claude Code keys skill plugins on the commit SHA, but the bundle takes its version from plugin.json in
+// Claude Code and in Codex alike, and the version is what tells anyone else there is an update. So a
+// push that changes skills/ or plugins/ carries a bump, patch at least.
 if (base) {
   let baseVersion = null;
   try {

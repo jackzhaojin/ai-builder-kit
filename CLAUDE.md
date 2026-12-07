@@ -21,10 +21,11 @@ A collection of skills, plugins, and hooks for AI coding agents, distributed thr
 | `plugins/` | Bundled skill + hook packages |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace: one entry per skill (`source: ./skills/<name>`, `strict: false`), the `ai-builder-kit` bundle (`source: ./`), and the hook plugins |
 | `.agents/plugins/marketplace.json` | Codex marketplace: the `ai-builder-kit` bundle pointing at the repo root |
-| `plugin.json` | The bundle's manifest in the portable [Agent Plugins](https://agent-plugins.org) format, with Codex's display fields under `extensions.com.openai`. Codex reads this one first (per the Codex plugin docs, checked 2026-10-25); Claude Code ignores it |
+| `plugin.json` | The bundle's manifest in the portable [Agent Plugins](https://agent-plugins.org) format, with Codex's display fields under `extensions.com.openai`. Codex reads this one first (per the Codex plugin docs, checked 2026-10-25). Claude Code reads its `version` too, as the version of the `ai-builder-kit` bundle (tested 2026-12-06 with Claude Code 2.1.317); the top-level `version` in `.claude-plugin/marketplace.json` is only a label |
 | `.codex-plugin/plugin.json` | Codex's older manifest location, still read as a fallback. Keep `name`, `version` and `description` in sync with `plugin.json` (the check script enforces it) |
 | `CHANGELOG.md` | What changed in each release, one `## X.Y.Z - yyyy-mm-dd` section per bundle version (the check script requires one for the current version) |
 | `scripts/check-repo.mjs` | Convention checks `claude plugin validate` does not cover (README rows, marketplace entries, frontmatter, symlinks, version bumps, manifest sync, changelog section) |
+| `docs/` | Docs for people using or maintaining the kit, outside any skill: `marketplace-versioning.md` (and its animated `.html`, in Jack's design system v3) explains how each install path picks up a push. Not shipped to installs as a skill, and a change here needs no version bump |
 | `.github/workflows/validate.yml` | CI: check-repo, the Claude Code validator and ShellCheck on every push to `main` and every PR |
 | `local-only/` | Local testing/scratch (gitignored) |
 | `local-ai-docs/` | Private AI prompt logs (gitignored) |
@@ -119,7 +120,7 @@ The scripts were split out of a real film's own scripts and proven against it: w
 
 ### Versioning a change
 
-Every push that changes anything under `skills/` or `plugins/` bumps the bundle version in the same push, so every update has a number (Jack, 2026-12-05). Claude Code skill plugins, the Claude Code bundle and `npx skills` installs carry no version and follow the latest commit, so they see each push either way. Codex installs the bundle by its version number, so it sees nothing, new skills included, until the number moves, and the number is how anyone else tells there is an update. `check-repo.mjs` fails when the number did not move. Decide which number before you edit an existing skill, not after.
+Every push that changes anything under `skills/` or `plugins/` bumps the bundle version in the same push, so every update has a number (Jack, 2026-12-05). Claude Code skill plugins and `npx skills` installs carry no version: a skill plugin's version is the marketplace's latest commit, and `npx skills` compares each skill folder's hash, so they see each push either way. The bundle is different: Claude Code and Codex both take its version from `plugin.json`, so bundle users see nothing, new skills included, until the number moves, and the number is how anyone else tells there is an update. How each install path picks up a change, with an animated sequence: [docs/marketplace-versioning.md](docs/marketplace-versioning.md). `check-repo.mjs` fails when the number did not move. Decide which number before you edit an existing skill, not after.
 
 | Change | What to do |
 |--------|------------|
@@ -147,7 +148,7 @@ Every push that changes `skills/` or `plugins/` is a release. Several commits in
 - Safety rules in bold with "Never..." prefix
 - Skills that depend on other skills declare it in SKILL.md description and body (no formal dependency mechanism exists yet)
 - Adding a skill: create `skills/<name>/SKILL.md`, add a README.md table row (with Last Modified date), and add a marketplace entry to `.claude-plugin/marketplace.json` (copy an existing skill entry). The Codex bundle picks it up automatically.
-- Do not add `version` to skill entries in `.claude-plugin/marketplace.json`: with no version, Claude Code keys updates on the commit SHA, so every push to main reaches users on `/plugin update`
+- Do not add `version` to skill entries in `.claude-plugin/marketplace.json`: with no version, Claude Code uses the marketplace's latest commit SHA as the version, so every push to main is an update for skill plugins
 - Validate before committing: `node scripts/check-repo.mjs`, `claude plugin validate .claude-plugin/marketplace.json --strict` and `claude plugin validate skills --strict`
 - Share files with symlinks, never copies, and keep the Claude-side path canonical: `skills/<name>` is the real folder, hook plugins link to it, and `AGENTS.md` is a symlink to `CLAUDE.md`
 - Hook commands use exec form (`"command": "bash", "args": [...]`) so a path with spaces cannot split; the validator warns on unquoted `${CLAUDE_PLUGIN_ROOT}`

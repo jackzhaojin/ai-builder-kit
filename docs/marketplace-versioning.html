@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace Versioning</title>
+<meta name="description" content="How one push to ai-builder-kit reaches every install: Claude Code skill plugins, the bundle, the hook plugin, Codex and npx skills, animated step by step.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap">
+<style>
+/* Tokens from Jack's design system v3 ("Editorial Field Notes"), jackzhaojin.github.io/design-systems/v3/tokens.css.
+   Light is the default; dark by [data-theme="dark"] or by the OS when no theme is chosen. */
+:root {
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px; --radius-pill: 999px;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 120ms; --duration-base: 250ms;
+  --measure: 66ch;
+  --gutter: clamp(16px, 5vw, 64px);
+}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f6f4f0; --color-bg-alt: #efece6; --color-surface: #ffffff; --color-surface-raised: #f1eee9;
+  --color-text: #1a1917; --color-text-muted: #4a4744; --color-text-faint: #6f6b66;
+  --color-line: rgba(20, 18, 15, 0.10); --color-line-strong: rgba(20, 18, 15, 0.48);
+  --color-accent: #5b4bc4; --color-accent-hover: #4a3ba8; --color-on-accent: #ffffff;
+  --color-accent-soft: rgba(91, 75, 196, 0.08); --color-accent-wash: rgba(91, 75, 196, 0.16);
+  --color-ok: #1f6e52; --color-ok-soft: rgba(31, 110, 82, 0.10);
+  --color-fail: #c2433d; --color-fail-soft: rgba(194, 67, 61, 0.10);
+  --color-code-ground: #1a1a19;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #131313; --color-bg-alt: #0e0e0e; --color-surface: #1a1a19; --color-surface-raised: #201f1f;
+  --color-text: #e8e5e3; --color-text-muted: #b2afac; --color-text-faint: #94908c;
+  --color-line: rgba(255, 255, 255, 0.08); --color-line-strong: rgba(255, 255, 255, 0.36);
+  --color-accent: #c0b3ff; --color-accent-hover: #d6cdff; --color-on-accent: #131313;
+  --color-accent-soft: rgba(192, 179, 255, 0.10); --color-accent-wash: rgba(192, 179, 255, 0.18);
+  --color-ok: #9fe0c0; --color-ok-soft: rgba(159, 224, 192, 0.10);
+  --color-fail: #ff9d9d; --color-fail-soft: rgba(255, 157, 157, 0.10);
+  --color-code-ground: #0e0e0e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    color-scheme: dark;
+    --color-bg: #131313; --color-bg-alt: #0e0e0e; --color-surface: #1a1a19; --color-surface-raised: #201f1f;
+    --color-text: #e8e5e3; --color-text-muted: #b2afac; --color-text-faint: #94908c;
+    --color-line: rgba(255, 255, 255, 0.08); --color-line-strong: rgba(255, 255, 255, 0.36);
+    --color-accent: #c0b3ff; --color-accent-hover: #d6cdff; --color-on-accent: #131313;
+    --color-accent-soft: rgba(192, 179, 255, 0.10); --color-accent-wash: rgba(192, 179, 255, 0.18);
+    --color-ok: #9fe0c0; --color-ok-soft: rgba(159, 224, 192, 0.10);
+    --color-fail: #ff9d9d; --color-fail-soft: rgba(255, 157, 157, 0.10);
+    --color-code-ground: #0e0e0e;
+  }
+}
+
+/* ------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  background: var(--color-bg); color: var(--color-text);
+  font-family: var(--font-body); font-size: 1rem; line-height: 1.65;
+  -webkit-font-smoothing: antialiased; overflow-x: clip;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.12; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); }
+h1 em, h2 em { font-style: italic; color: var(--color-accent); }
+h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); line-height: 1.2; }
+h3 { font-size: 1.125rem; line-height: 1.3; }
+p { text-wrap: pretty; }
+a { color: var(--color-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { color: var(--color-accent-hover); }
+code { font-family: var(--font-mono); font-size: 0.8125em; background: var(--color-surface-raised); border: 1px solid var(--color-line); border-radius: var(--radius-sm); padding: 0.08em 0.38em; color: var(--color-text); }
+.label { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-faint); }
+.muted { color: var(--color-text-muted); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.container { max-width: 1280px; margin: 0 auto; padding: 0 var(--gutter); }
+.prose { max-width: var(--measure); }
+.prose p + p { margin-top: 1em; }
+
+/* ------------------------------------------------------------ header */
+.site-header { border-bottom: 1px solid var(--color-line); background: var(--color-bg); position: sticky; top: 0; z-index: 10; }
+.site-header .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; }
+.wordmark { display: flex; align-items: baseline; gap: 14px; text-decoration: none; color: var(--color-text); min-width: 0; }
+.wordmark__name { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; white-space: nowrap; }
+.wordmark__crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-control { display: inline-flex; border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 2px; gap: 2px; background: var(--color-surface); flex-shrink: 0; }
+.theme-control__btn { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); background: none; border: 0; border-radius: var(--radius-sm); padding: 6px 9px; cursor: pointer; transition: color var(--duration-fast), background var(--duration-fast); }
+.theme-control__btn:hover { color: var(--color-text); }
+.theme-control__btn[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-accent-wash); }
+@media (max-width: 560px) { .wordmark__crumb { display: none; } }
+
+/* ------------------------------------------------------------ hero */
+.hero { padding: clamp(40px, 7vw, 88px) 0 clamp(28px, 4vw, 48px); }
+.hero .label { margin-bottom: 18px; }
+.hero h1 { max-width: 18ch; }
+.summary { margin-top: 20px; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.1875rem); line-height: 1.6; color: var(--color-text-muted); max-width: var(--measure); }
+.facts { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); max-width: 860px; }
+.facts div { padding: 12px 16px 12px 0; }
+.facts dt { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-text-faint); }
+.facts dd { margin: 2px 0 0; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--color-text); }
+
+/* ------------------------------------------------------------ sections */
+.band { padding: clamp(40px, 6vw, 80px) 0; border-top: 1px solid var(--color-line); }
+.band--alt { background: var(--color-bg-alt); }
+.section-head { display: grid; gap: 10px; margin-bottom: 28px; }
+.section-head .num { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-accent); letter-spacing: 0.1em; }
+
+/* signals */
+.signals { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.signal { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: 20px; display: grid; gap: 10px; align-content: start; }
+.signal__value { font-family: var(--font-mono); font-size: 1.375rem; font-weight: 500; color: var(--color-text); letter-spacing: -0.01em; }
+.signal__value small { font-size: 0.75rem; color: var(--color-text-faint); font-weight: 400; margin-left: 6px; }
+.signal p { font-size: 0.9375rem; color: var(--color-text-muted); line-height: 1.55; }
+.signal__who { border-top: 1px solid var(--color-line); padding-top: 10px; font-size: 0.875rem; color: var(--color-text); }
+.signal__who .label { display: block; margin-bottom: 2px; }
+
+/* ------------------------------------------------------------ the sequence figure */
+.seq { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); overflow: hidden; }
+.seq__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--color-line); }
+.seg { display: inline-flex; border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 2px; gap: 2px; background: var(--color-bg); }
+.seg button { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); background: none; border: 0; border-radius: var(--radius-sm); padding: 7px 11px; cursor: pointer; transition: color var(--duration-fast), background var(--duration-fast); }
+.seg button:hover { color: var(--color-text); }
+.seg button[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-accent-wash); }
+.transport { display: inline-flex; align-items: center; gap: 6px; }
+.btn { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 38px; height: 34px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--color-line-strong); background: transparent; color: var(--color-text); cursor: pointer; transition: background var(--duration-fast), border-color var(--duration-fast); }
+.btn:hover { background: var(--color-surface-raised); }
+.btn--primary { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); min-width: 92px; }
+.btn--primary:hover { background: var(--color-text); opacity: 0.88; }
+.btn svg { width: 12px; height: 12px; fill: currentColor; }
+.counter { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-faint); min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.ticks { display: flex; gap: 3px; padding: 12px 16px 0; }
+.ticks button { flex: 1; height: 14px; border: 0; padding: 5px 0; background: none; cursor: pointer; }
+.ticks button span { display: block; height: 3px; border-radius: 2px; background: var(--color-line); transition: background var(--duration-base) var(--ease-standard); }
+.ticks button.is-done span { background: var(--color-accent-wash); }
+.ticks button.is-current span { background: var(--color-accent); }
+.ticks button.tone-fail.is-current span, .ticks button.tone-fail.is-done span { background: var(--color-fail); opacity: .8; }
+.seq__stage { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.seq__stage svg { display: block; width: 100%; min-width: 980px; height: auto; }
+.seq__hint { display: none; padding: 8px 16px 0; }
+@media (max-width: 1000px) { .seq__hint { display: block; } }
+.caption { border-bottom: 1px solid var(--color-line); padding: 14px 20px 16px; display: grid; gap: 6px; align-content: start; min-height: 132px; background: var(--color-surface); }
+@media (max-width: 640px) { .caption { min-height: 214px; } }
+.caption__head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.caption__step { color: var(--color-accent); }
+.caption__body { color: var(--color-text-muted); max-width: 80ch; }
+.caption__body code { font-size: 0.78em; }
+.caption.is-entering .caption__body, .caption.is-entering .caption__head { animation: rise 420ms var(--ease-standard); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* svg parts */
+.sv-head rect { fill: var(--color-bg); stroke: var(--color-line); }
+.sv-head .t1 { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--color-text); }
+.sv-head .t2 { font-family: var(--font-body); font-size: 13px; fill: var(--color-text-faint); }
+.sv-life { stroke: var(--color-line-strong); stroke-width: 1; stroke-dasharray: 2 6; opacity: .55; }
+.sv-chip rect { fill: var(--color-surface-raised); stroke: var(--color-line); transition: fill var(--duration-base), stroke var(--duration-base); }
+.sv-chip text { font-family: var(--font-mono); font-size: 11px; fill: var(--color-text); }
+.sv-chip.is-new rect { fill: var(--color-accent-soft); stroke: var(--color-accent); }
+.sv-chip.is-kept rect { stroke: var(--color-line-strong); }
+.sv-chip .ring { fill: none; stroke: var(--color-accent); opacity: 0; }
+.sv-play { stroke: var(--color-accent); stroke-width: 1; opacity: .22; }
+.sv-act { fill: var(--color-accent-soft); stroke: var(--color-accent); stroke-width: 1; opacity: 0; transition: opacity var(--duration-base); }
+.sv-step { transition: opacity 380ms var(--ease-standard); }
+.sv-step .ln { stroke: var(--color-text-faint); stroke-width: 1.25; fill: none; }
+.sv-step.res .ln { stroke-dasharray: 5 4; }
+.sv-step .hd { fill: var(--color-text-faint); }
+.sv-step .lbg { fill: var(--color-surface); }
+.sv-step .lt { font-family: var(--font-mono); font-size: 11.5px; fill: var(--color-text-muted); }
+.sv-step.is-hidden { opacity: 0; }
+.sv-step.is-done { opacity: .5; }
+.sv-step.is-current .ln { stroke: var(--color-accent); stroke-width: 1.75; }
+.sv-step.is-current .hd { fill: var(--color-accent); }
+.sv-step.is-current .lt { fill: var(--color-text); font-weight: 500; }
+.sv-step.tone-ok.is-current .ln { stroke: var(--color-ok); }
+.sv-step.tone-ok.is-current .hd { fill: var(--color-ok); }
+.sv-step.tone-fail .ln { stroke: var(--color-fail); }
+.sv-step.tone-fail .hd { fill: var(--color-fail); }
+.sv-step.tone-fail .lt { fill: var(--color-fail); }
+.sv-step.tone-skip.is-current .ln { stroke: var(--color-text-muted); }
+.sv-step.tone-skip.is-current .hd { fill: var(--color-text-muted); }
+.sv-packet { fill: var(--color-accent); }
+.sv-ripple { fill: none; stroke: var(--color-accent); }
+.sv-status { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.sv-status.ok { fill: var(--color-ok); } .sv-status.fail { fill: var(--color-fail); } .sv-status.skip { fill: var(--color-text-faint); }
+
+/* transcript */
+.transcript { margin-top: 28px; display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.js .transcript { grid-template-columns: 1fr; }
+.js .transcript [data-scenario-panel]:not(.is-active) { display: none; }
+.transcript h3 { margin-bottom: 10px; }
+.steps { list-style: none; padding: 0; counter-reset: s; border-top: 1px solid var(--color-line); }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 4px 12px; padding: 12px 8px 12px 0; border-bottom: 1px solid var(--color-line); color: var(--color-text-muted); font-size: 0.9375rem; transition: background var(--duration-base), color var(--duration-base); }
+.steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-text-faint); padding: 3px 0 0 8px; }
+.js .steps li { cursor: pointer; }
+.js .steps li:hover { background: var(--color-surface); }
+.steps li.is-current { background: var(--color-accent-soft); color: var(--color-text); }
+.steps li.is-current::before { color: var(--color-accent); }
+.steps .who { display: block; font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-faint); margin-bottom: 2px; }
+.steps li > div { min-width: 0; }
+
+/* table */
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); }
+table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 0.9375rem; table-layout: fixed; }
+col.c-path { width: 23%; } col.c-cmp { width: 23%; } col.c-r { width: 18%; }
+th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+thead th { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-text-faint); font-weight: 500; background: var(--color-bg); }
+tbody th { font-weight: 600; color: var(--color-text); }
+tbody th small { display: block; font-weight: 400; color: var(--color-text-faint); font-family: var(--font-mono); font-size: 0.75rem; margin-top: 2px; }
+td { color: var(--color-text-muted); }
+.yes, .no, .some { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; }
+.yes { color: var(--color-ok); } .no { color: var(--color-fail); } .some { color: var(--color-text); }
+.yes::before { content: "● "; } .no::before { content: "○ "; } .some::before { content: "◐ "; }
+
+/* rail */
+.rail { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-lg); overflow: hidden; }
+.rail__stage { overflow-x: auto; padding: 8px 0; }
+.rail__stage svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.rail__bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--color-line); flex-wrap: wrap; }
+.rv-guide { stroke: var(--color-line); stroke-width: 1; }
+.rv-rail { stroke: var(--color-line-strong); stroke-width: 1; }
+.rv-dot { fill: var(--color-surface); stroke: var(--color-line-strong); stroke-width: 1.25; }
+.rv-dot.head { fill: var(--color-accent); stroke: var(--color-accent); }
+.rv-ver { font-family: var(--font-mono); font-size: 11px; fill: var(--color-text-faint); text-anchor: middle; }
+.rv-ver.head { fill: var(--color-accent); font-weight: 700; }
+.rv-row1 { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; fill: var(--color-text); }
+.rv-row2 { font-family: var(--font-body); font-size: 12.5px; fill: var(--color-text-faint); }
+.rv-skip { fill: none; stroke: var(--color-line-strong); stroke-width: 1; stroke-dasharray: 1.5 3; }
+.rv-arc { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .55; }
+.rv-trail { fill: none; stroke: var(--color-accent); stroke-width: 1.75; }
+.rv-man { fill: var(--color-accent); }
+.rv-man.idle { fill: var(--color-text-faint); }
+.rv-halo { fill: var(--color-accent-soft); stroke: var(--color-accent-wash); }
+.rv-tag { font-family: var(--font-mono); font-size: 10.5px; fill: var(--color-text-faint); }
+.rv-tag.ok { fill: var(--color-accent); }
+
+/* rule */
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+.rule { border: 1px solid var(--color-line); border-radius: var(--radius-lg); padding: 18px 20px; background: var(--color-surface); }
+.rule .v { font-family: var(--font-mono); font-size: 1.125rem; color: var(--color-accent); margin: 6px 0 4px; }
+.rule p { font-size: 0.9375rem; color: var(--color-text-muted); }
+pre { margin-top: 20px; background: var(--color-code-ground); color: #e8e5e3; border-radius: var(--radius-lg); padding: 18px 20px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.7; }
+pre .c { color: #94908c; } pre .k { color: #c0b3ff; } pre .s { color: #9fe0c0; }
+
+.site-footer { border-top: 1px solid var(--color-line); padding: 28px 0 40px; }
+.site-footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+.site-footer a { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: .06em; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a class="wordmark" href="https://www.jackzhaojin.com/">
+      <span class="wordmark__name">Jack Jin</span>
+      <span class="wordmark__crumb label">ai-builder-kit / docs</span>
+    </a>
+    <div class="theme-control" role="group" aria-label="Color theme">
+      <button class="theme-control__btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button class="theme-control__btn" type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      <button class="theme-control__btn" type="button" data-theme-choice="system" aria-pressed="true">System</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <p class="label">AI Builder Kit · docs · versioning</p>
+      <h1>How one push reaches <em>every</em> install</h1>
+      <p class="summary">The same <code>skills/</code> folder ships five ways: as one Claude Code plugin per skill, as the Claude Code bundle, as a hook plugin, as the Codex bundle and through <code>npx skills</code>. Each of them decides "is there an update?" by looking at something different. This page follows one change through all five.</p>
+      <dl class="facts">
+        <div><dt>Checked</dt><dd>2026-12-06</dd></div>
+        <div><dt>Claude Code</dt><dd>2.1.317</dd></div>
+        <div><dt>Codex CLI</dt><dd>0.162.1</dd></div>
+        <div><dt>Bundle at the time</dt><dd>3.3.3</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band band--alt" aria-labelledby="signals-h">
+    <div class="container">
+      <div class="section-head">
+        <span class="num">01</span>
+        <h2 id="signals-h">Five things that look like a version</h2>
+        <p class="muted prose">Git only knows commits and tags. The version numbers live in JSON files that a person (or an agent) edits. The installers each read one of these and ignore the rest.</p>
+      </div>
+      <div class="signals">
+        <article class="signal">
+          <span class="label">Head commit</span>
+          <div class="signal__value">4b95a77</div>
+          <p>Every push makes a new one. Claude Code keeps a one-commit clone of the marketplace and uses its head as the version of any plugin that names no version.</p>
+          <div class="signal__who"><span class="label">Read by</span>Claude Code skill plugins, such as <code>excalidraw@ai-builder-kit</code></div>
+        </article>
+        <article class="signal">
+          <span class="label">Version in plugin.json</span>
+          <div class="signal__value">3.3.3</div>
+          <p>Edited by hand, and bumped on every push that changes a skill. Copied into <code>.codex-plugin/plugin.json</code> and the marketplace file, where it is only a label.</p>
+          <div class="signal__who"><span class="label">Read by</span>The <code>ai-builder-kit</code> bundle, in Claude Code and in Codex</div>
+        </article>
+        <article class="signal">
+          <span class="label">Hook plugin version</span>
+          <div class="signal__value">1.1.1</div>
+          <p>The guarded plugin's own <code>plugin.json</code>. Its skill is a symlink, so a change to that skill moves nothing in the plugin's folder. Only this number tells Claude Code.</p>
+          <div class="signal__who"><span class="label">Read by</span>Claude Code, for <code>hlx-admin-api-executor-guarded</code></div>
+        </article>
+        <article class="signal">
+          <span class="label">Folder hash</span>
+          <div class="signal__value">per skill</div>
+          <p>A hash of each skill folder on GitHub, saved in a lock file at install. A skill updates only when its own folder changed.</p>
+          <div class="signal__who"><span class="label">Read by</span><code>npx skills update</code></div>
+        </article>
+        <article class="signal">
+          <span class="label">Git tag</span>
+          <div class="signal__value">v3.3.3</div>
+          <p>A bookmark on the release commit, for people reading the history. No installer checks it, unless someone pins the marketplace to it on purpose.</p>
+          <div class="signal__who"><span class="label">Read by</span>People, and a pinned marketplace (<code>#v3.3.3</code>)</div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="seq-h">
+    <div class="container">
+      <div class="section-head">
+        <span class="num">02</span>
+        <h2 id="seq-h">One change, <em>step by step</em></h2>
+        <p class="muted prose">Five people use the kit, each through a different path. You change <code>project-story-video</code> and push. Switch to "Forgot the bump" to see what a push without a new version does to the same five.</p>
+      </div>
+
+      <figure class="seq" id="seq" aria-label="Animated sequence diagram of one update">
+        <div class="seq__bar">
+          <div class="seg" role="group" aria-label="Scenario">
+            <button type="button" data-scenario="bumped" aria-pressed="true">With the bump</button>
+            <button type="button" data-scenario="forgot" aria-pressed="false">Forgot the bump</button>
+          </div>
+          <div class="transport">
+            <button class="btn" type="button" data-act="prev" aria-label="Previous step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h1.6v10H3zM11 1v10L5 6z"/></svg></button>
+            <button class="btn btn--primary" type="button" data-act="play" aria-label="Play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Play</span></button>
+            <button class="btn" type="button" data-act="next" aria-label="Next step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.4 1H9v10H7.4zM1 1l6 5-6 5z"/></svg></button>
+            <button class="btn" type="button" data-act="restart" aria-label="Back to the start"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5a4.5 4.5 0 1 1-4.3 5.8h1.6A3 3 0 1 0 6 3v2L2.8 2.3 6 0z"/></svg></button>
+            <span class="counter" aria-live="off" data-counter>00 / 15</span>
+          </div>
+        </div>
+        <div class="ticks" data-ticks></div>
+        <div class="caption" role="status" aria-live="polite" data-caption>
+          <div class="caption__head"><span class="label caption__step">Ready</span><span class="label" data-caption-who>Five installs, one change</span></div>
+          <p class="caption__body">Each lane's chip shows what that install has now. Press play, or step through with the arrows.</p>
+        </div>
+        <p class="seq__hint label">Scroll sideways for all eight lanes</p>
+        <div class="seq__stage" data-stage>
+          <noscript><p style="padding:20px" class="muted">The animated diagram needs JavaScript. Every step is written out below it.</p></noscript>
+        </div>
+      </figure>
+
+      <div class="transcript">
+        <div data-scenario-panel="bumped" class="is-active">
+          <h3>Every step, with the bump</h3>
+          <ol class="steps" data-steps="bumped"
+              data-start='{"gh":"main · 3.3.3","ccs":"@ 4b95a77","ccb":"3.3.3","cch":"1.1.1","cx":"3.1.0","npx":"hash 0e9a"}'>
+            <li data-from="you" data-to="you" data-label="edit a skill"><div><span class="who">You</span>You change <code>skills/project-story-video</code>. Nothing has left your laptop yet.</div></li>
+            <li data-from="you" data-to="you" data-label="bump 3.3.3 → 3.3.4"><div><span class="who">You</span>A skill changed, so the version goes up: <code>plugin.json</code>, <code>.codex-plugin/plugin.json</code> and the marketplace file say 3.3.4, and the changelog gets a 3.3.4 section. <code>check-repo</code> compares with <code>origin/main</code> before the push and would stop you here if you forgot.</div></li>
+            <li data-from="you" data-to="gh" data-label="push + tag v3.3.4" data-set="gh=main · 3.3.4"><div><span class="who">You → GitHub</span>One push carries the change, the bump and the tag. <code>main</code> has a new head commit, and <code>plugin.json</code> on it says 3.3.4.</div></li>
+            <li data-from="gh" data-to="ci" data-label="check-repo"><div><span class="who">GitHub → CI</span>CI runs the same check against the commit before the push.</div></li>
+            <li data-from="ci" data-to="gh" data-kind="res" data-tone="ok" data-label="✓ skills changed, version moved"><div><span class="who">CI → GitHub</span>Skills changed and the version moved, so it passes. Nobody's install has changed yet. Each one updates when its owner asks: auto-update is off by default for marketplaces outside Anthropic's.</div></li>
+            <li data-from="ccs" data-to="gh" data-label="update excalidraw"><div><span class="who">Claude Code · skill plugin</span>Someone with <code>excalidraw@ai-builder-kit</code> runs <code>claude plugin marketplace update ai-builder-kit</code>, then <code>claude plugin update excalidraw@ai-builder-kit</code>. The one-commit clone fetches the new head.</div></li>
+            <li data-from="gh" data-to="ccs" data-kind="res" data-tone="ok" data-label="new head ≠ 4b95a77 → reinstall" data-set="ccs=@ new head"><div><span class="who">GitHub → Claude Code · skill plugin</span>A skill plugin names no version, so its version is the head commit. The head moved, so it reinstalls, even though excalidraw itself did not change. Any push, a README fix included, looks like an update here.</div></li>
+            <li data-from="ccb" data-to="gh" data-label="update ai-builder-kit"><div><span class="who">Claude Code · bundle</span>Someone with the whole bundle, <code>ai-builder-kit@ai-builder-kit</code>, updates it.</div></li>
+            <li data-from="gh" data-to="ccb" data-kind="res" data-tone="ok" data-label="3.3.4 ≠ 3.3.3 → reinstall" data-set="ccb=3.3.4"><div><span class="who">GitHub → Claude Code · bundle</span>The bundle's version comes from <code>plugin.json</code> at the repo root. 3.3.4 is new, so Claude Code installs it into a folder named 3.3.4.</div></li>
+            <li data-from="cch" data-to="gh" data-label="update …-guarded"><div><span class="who">Claude Code · hook plugin</span>Someone with the guarded AEM admin plugin updates it.</div></li>
+            <li data-from="gh" data-to="cch" data-kind="res" data-tone="skip" data-label="1.1.1 = 1.1.1 → nothing to do" data-set="cch=1.1.1|kept"><div><span class="who">GitHub → Claude Code · hook plugin</span>Its own version is still 1.1.1, so Claude Code leaves it alone. That is right this time: its skill did not change. Had it changed, <code>check-repo</code> would have asked for 1.1.2 too.</div></li>
+            <li data-from="cx" data-to="gh" data-label="marketplace upgrade"><div><span class="who">Codex · bundle</span>Someone on Codex, last updated at 3.1.0, runs <code>codex plugin marketplace upgrade</code>.</div></li>
+            <li data-from="gh" data-to="cx" data-kind="res" data-tone="ok" data-label="3.3.4 ≠ 3.1.0 → straight to 3.3.4" data-set="cx=3.3.4"><div><span class="who">GitHub → Codex · bundle</span>Codex reads the same <code>plugin.json</code> version and keeps each version in its own folder. It goes from 3.1.0 to 3.3.4 in one move, never through 3.2.0 or 3.3.0.</div></li>
+            <li data-from="npx" data-to="gh" data-label="npx skills update"><div><span class="who">npx skills</span>Someone who installed skills one at a time runs <code>npx skills update</code>.</div></li>
+            <li data-from="gh" data-to="npx" data-kind="res" data-tone="ok" data-label="folder hash changed → that skill only" data-set="npx=hash 7d41"><div><span class="who">GitHub → npx skills</span>It compares each skill folder's hash with its lock file. Only <code>project-story-video</code> changed, so only it downloads. Version numbers and tags play no part. Everyone who updated now has the change.</div></li>
+          </ol>
+        </div>
+
+        <div data-scenario-panel="forgot">
+          <h3>Every step, when the bump is forgotten</h3>
+          <ol class="steps" data-steps="forgot"
+              data-start='{"gh":"main · 3.3.3","ccs":"@ 4b95a77","ccb":"3.3.3","cch":"1.1.1","cx":"3.3.3","npx":"hash 0e9a"}'>
+            <li data-from="you" data-to="you" data-label="edit a skill"><div><span class="who">You</span>The same change to <code>project-story-video</code>, but the version stays at 3.3.3. Everyone here is up to date before the push.</div></li>
+            <li data-from="you" data-to="gh" data-label="push, no bump" data-set="gh=main · still 3.3.3"><div><span class="who">You → GitHub</span><code>check-repo</code> before the push would have failed. Say it was skipped: <code>main</code> gets a new head, and <code>plugin.json</code> still says 3.3.3.</div></li>
+            <li data-from="gh" data-to="ci" data-label="check-repo"><div><span class="who">GitHub → CI</span>CI runs the check against the commit before the push.</div></li>
+            <li data-from="ci" data-to="gh" data-kind="res" data-tone="fail" data-label="✗ skills changed, still 3.3.3"><div><span class="who">CI → GitHub</span>CI fails. The commit is already on <code>main</code>, so the red check warns you but stops nothing. Installs can pull it from here.</div></li>
+            <li data-from="ccs" data-to="gh" data-label="update excalidraw"><div><span class="who">Claude Code · skill plugin</span>A skill plugin user updates.</div></li>
+            <li data-from="gh" data-to="ccs" data-kind="res" data-tone="ok" data-label="new head ≠ 4b95a77 → reinstall" data-set="ccs=@ new head"><div><span class="who">GitHub → Claude Code · skill plugin</span>They get the change: their version is the commit, and the commit moved.</div></li>
+            <li data-from="ccb" data-to="gh" data-label="update ai-builder-kit"><div><span class="who">Claude Code · bundle</span>A bundle user updates.</div></li>
+            <li data-from="gh" data-to="ccb" data-kind="res" data-tone="fail" data-label="3.3.3 = 3.3.3 → skipped" data-set="ccb=3.3.3|kept"><div><span class="who">GitHub → Claude Code · bundle</span>They do not. The version did not move, so Claude Code keeps the copy they had.</div></li>
+            <li data-from="cx" data-to="gh" data-label="marketplace upgrade"><div><span class="who">Codex · bundle</span>A Codex user upgrades.</div></li>
+            <li data-from="gh" data-to="cx" data-kind="res" data-tone="fail" data-label="3.3.3 = 3.3.3 → skipped" data-set="cx=3.3.3|kept"><div><span class="who">GitHub → Codex · bundle</span>Same for Codex: same number, no update.</div></li>
+            <li data-from="npx" data-to="gh" data-label="npx skills update"><div><span class="who">npx skills</span>An <code>npx skills</code> user updates.</div></li>
+            <li data-from="gh" data-to="npx" data-kind="res" data-tone="ok" data-label="folder hash changed → that skill" data-set="npx=hash 7d41"><div><span class="who">GitHub → npx skills</span>They get it: the folder changed. So skill plugin and <code>npx skills</code> users have the change, and every bundle user, in Claude Code and Codex, does not, until some later push moves the number. That split is why the bump is enforced.</div></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--alt" aria-labelledby="who-h">
+    <div class="container">
+      <div class="section-head">
+        <span class="num">03</span>
+        <h2 id="who-h">Who gets which push</h2>
+        <p class="muted prose">The same three kinds of push, seen from each install path, once its owner updates.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <colgroup><col class="c-path"><col class="c-cmp"><col class="c-r"><col class="c-r"><col class="c-r"></colgroup>
+          <thead>
+            <tr><th scope="col">Install path</th><th scope="col">Compares</th><th scope="col">README-only push</th><th scope="col">Skill change, version bumped</th><th scope="col">Skill change, no bump</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Claude Code skill plugin<small>excalidraw@ai-builder-kit</small></th><td>The marketplace's head commit</td><td><span class="yes">updates</span> (same files)</td><td><span class="yes">updates</span></td><td><span class="yes">updates</span></td></tr>
+            <tr><th scope="row">Claude Code bundle<small>ai-builder-kit@ai-builder-kit</small></th><td><code>version</code> in the root <code>plugin.json</code></td><td><span class="no">no</span></td><td><span class="yes">updates</span></td><td><span class="no">misses it</span></td></tr>
+            <tr><th scope="row">Claude Code hook plugin<small>hlx-admin-api-executor-guarded</small></th><td>Its own <code>plugin.json</code> version</td><td><span class="no">no</span></td><td><span class="some">only if its own number moved</span></td><td><span class="no">misses it</span></td></tr>
+            <tr><th scope="row">Codex bundle<small>ai-builder-kit</small></th><td><code>version</code> in the root <code>plugin.json</code> (seen on a real install)</td><td><span class="no">no</span></td><td><span class="yes">updates</span></td><td><span class="no">misses it</span></td></tr>
+            <tr><th scope="row">npx skills<small>one skill at a time</small></th><td>Each skill folder's hash</td><td><span class="no">no</span></td><td><span class="some">only the skills that changed</span></td><td><span class="some">only the skills that changed</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="rail-h">
+    <div class="container">
+      <div class="section-head">
+        <span class="num">04</span>
+        <h2 id="rail-h">People on <em>different</em> versions</h2>
+        <p class="muted prose">Nobody walks through the releases in between. An update always fetches the head of <code>main</code> and compares one value, so an install that last updated at 3.1.0 lands on the newest version in one move, the same as one that updated yesterday. An install that is not updated stays where it is, as long as its owner likes.</p>
+      </div>
+      <figure class="rail" id="rail" aria-label="Installs at different versions all moving to the newest one">
+        <div class="rail__stage">
+          <svg viewBox="0 0 1000 262" role="img" aria-labelledby="rail-title rail-desc">
+            <title id="rail-title">Four installs at different versions</title>
+            <desc id="rail-desc">A Codex install at 3.1.0, a Claude Code bundle at 3.3.0 and a skill plugin from the 3.3.2 commit each move straight to 3.3.4. An install that is not updated stays at 3.2.0.</desc>
+            <g data-rail-static>
+              <line class="rv-guide" x1="250" y1="22" x2="250" y2="214"/>
+              <line class="rv-guide" x1="351.4" y1="22" x2="351.4" y2="214"/>
+              <line class="rv-guide" x1="452.9" y1="22" x2="452.9" y2="214"/>
+              <line class="rv-guide" x1="554.3" y1="22" x2="554.3" y2="214"/>
+              <line class="rv-guide" x1="655.7" y1="22" x2="655.7" y2="214"/>
+              <line class="rv-guide" x1="757.1" y1="22" x2="757.1" y2="214"/>
+              <line class="rv-guide" x1="858.6" y1="22" x2="858.6" y2="214"/>
+              <line class="rv-guide" x1="960" y1="22" x2="960" y2="214"/>
+              <line class="rv-rail" x1="250" y1="222" x2="960" y2="222"/>
+              <circle class="rv-dot" cx="250" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="351.4" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="452.9" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="554.3" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="655.7" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="757.1" cy="222" r="4.5"/>
+              <circle class="rv-dot" cx="858.6" cy="222" r="4.5"/>
+              <circle class="rv-dot head" cx="960" cy="222" r="5.5"/>
+              <text class="rv-ver" x="250" y="248">3.0.0</text>
+              <text class="rv-ver" x="351.4" y="248">3.1.0</text>
+              <text class="rv-ver" x="452.9" y="248">3.2.0</text>
+              <text class="rv-ver" x="554.3" y="248">3.3.0</text>
+              <text class="rv-ver" x="655.7" y="248">3.3.1</text>
+              <text class="rv-ver" x="757.1" y="248">3.3.2</text>
+              <text class="rv-ver" x="858.6" y="248">3.3.3</text>
+              <text class="rv-ver head" x="960" y="248">3.3.4</text>
+
+              <text class="rv-row1" x="0" y="44">Codex · bundle</text><text class="rv-row2" x="0" y="61">last updated at 3.1.0</text>
+              <text class="rv-row1" x="0" y="90">Claude Code · bundle</text><text class="rv-row2" x="0" y="107">last updated at 3.3.0</text>
+              <text class="rv-row1" x="0" y="136">Claude Code · skill</text><text class="rv-row2" x="0" y="153">the 3.3.2 commit</text>
+              <text class="rv-row1" x="0" y="182">Not updated yet</text><text class="rv-row2" x="0" y="199">sitting at 3.2.0</text>
+            </g>
+            <g data-rail-rows>
+              <g data-row="0" data-from="351.4" data-y="50"></g>
+              <g data-row="1" data-from="554.3" data-y="96"></g>
+              <g data-row="2" data-from="757.1" data-y="142"></g>
+              <g data-row="3" data-from="452.9" data-y="188" data-idle="true"></g>
+            </g>
+          </svg>
+        </div>
+        <div class="rail__bar">
+          <span class="label">To stay behind on purpose: <code>/plugin marketplace add jackzhaojin/ai-builder-kit#v3.3.3</code></span>
+          <button class="btn" type="button" data-rail-replay>Replay</button>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band band--alt" aria-labelledby="rule-h">
+    <div class="container">
+      <div class="section-head">
+        <span class="num">05</span>
+        <h2 id="rule-h">The rule in this repo</h2>
+        <p class="muted prose">Every push that changes <code>skills/</code> or <code>plugins/</code> bumps the version in the same push, with a changelog section and a tag. Then every path above sees it, and the number in the changelog matches what people have installed. A push that only touches the repo's own files (README, CI, these docs) needs no bump, since no install changes.</p>
+      </div>
+      <div class="rule-grid">
+        <div class="rule"><span class="label">Fix, docs, or more in an existing skill</span><div class="v">3.3.3 → 3.3.4</div><p>Patch. A new script, flag or reference counts, as long as old inputs give the same output.</p></div>
+        <div class="rule"><span class="label">A new skill</span><div class="v">3.3.4 → 3.4.0</div><p>Minor. Nobody depends on it yet, so it cannot break anyone.</p></div>
+        <div class="rule"><span class="label">Changes what users rely on</span><div class="v">3.4.0 → 4.0.0</div><p>Major, with a <code>!</code> commit and a Breaking note that says what to do. Try making it opt-in first.</p></div>
+        <div class="rule"><span class="label">The hook plugin's skill changed</span><div class="v">1.1.1 → 1.1.2</div><p>Its own number too, on top of the bundle's. Its folder only holds a symlink, so nothing else tells Claude Code.</p></div>
+      </div>
+<pre><span class="c"># before the push: compares with origin/main and fails if a skill changed without a bump</span>
+<span class="k">node</span> scripts/check-repo.mjs
+<span class="c"># the release itself</span>
+<span class="k">git</span> commit -m <span class="s">"chore(release): v3.3.4"</span>
+<span class="k">git</span> tag -a v3.3.4 -m <span class="s">"v3.3.4"</span>
+<span class="k">git</span> push <span class="k">&amp;&amp;</span> <span class="k">git</span> push origin v3.3.4</pre>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span class="label">Checked 2026-12-06 by installing from GitHub into a throwaway Claude Code config</span>
+    <nav class="links" aria-label="Related">
+      <a href="../CLAUDE.md">CLAUDE.md · Versioning a change</a>
+      <a href="../CHANGELOG.md">CHANGELOG.md</a>
+      <a href="marketplace-versioning.md">The same page as text</a>
+      <a href="https://code.claude.com/docs/en/plugins/loading.md">Claude Code: versions and updates</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  const doc = document.documentElement;
+  doc.classList.add('js');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (tag, attrs = {}, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function tween(ms, fn) {
+    return new Promise((resolve) => {
+      if (reduce.matches || ms <= 0) { fn(1); resolve(); return; }
+      const t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / ms);
+        fn(ease(p));
+        if (p < 1) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  /* ---------------------------------------------------------- theme */
+  const themeBtns = document.querySelectorAll('[data-theme-choice]');
+  const store = {
+    get() { try { return localStorage.getItem('abk-theme'); } catch { return null; } },
+    set(v) { try { localStorage.setItem('abk-theme', v); } catch { /* private mode */ } },
+  };
+  function applyTheme(choice) {
+    if (choice === 'light' || choice === 'dark') doc.setAttribute('data-theme', choice);
+    else doc.removeAttribute('data-theme');
+    themeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (choice || 'system'))));
+  }
+  applyTheme(store.get() || 'system');
+  themeBtns.forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.themeChoice); store.set(b.dataset.themeChoice); }));
+
+  /* ---------------------------------------------------------- sequence */
+  const LANES = [
+    { id: 'you', t1: 'You', t2: 'edit + push' },
+    { id: 'gh', t1: 'GitHub', t2: 'main' },
+    { id: 'ci', t1: 'CI', t2: 'check-repo' },
+    { id: 'ccs', t1: 'Claude Code', t2: 'skill plugin' },
+    { id: 'ccb', t1: 'Claude Code', t2: 'bundle' },
+    { id: 'cch', t1: 'Claude Code', t2: 'hook plugin' },
+    { id: 'cx', t1: 'Codex', t2: 'bundle' },
+    { id: 'npx', t1: 'npx skills', t2: 'per skill' },
+  ];
+  const W = 1200, PAD = 84, HEAD_Y = 18, HEAD_H = 52, CHIP_Y = 84, FIRST = 150, ROW = 42;
+  const laneX = (id) => PAD + LANES.findIndex((l) => l.id === id) * ((W - 2 * PAD) / (LANES.length - 1));
+  const laneName = (id) => { const l = LANES.find((x) => x.id === id); return l.id === 'you' || l.id === 'gh' || l.id === 'ci' || l.id === 'npx' ? l.t1 : `${l.t1} · ${l.t2}`; };
+
+  const fig = document.getElementById('seq');
+  const stage = fig.querySelector('[data-stage]');
+  const ticksEl = fig.querySelector('[data-ticks]');
+  const counter = fig.querySelector('[data-counter]');
+  const caption = fig.querySelector('[data-caption]');
+  const playBtn = fig.querySelector('[data-act="play"]');
+
+  const scenarios = {};
+  document.querySelectorAll('[data-steps]').forEach((ol) => {
+    const start = JSON.parse(ol.dataset.start);
+    const items = [...ol.children];
+    scenarios[ol.dataset.steps] = {
+      ol, start, items,
+      steps: items.map((li) => {
+        const set = li.dataset.set ? li.dataset.set.split('=') : null;
+        return {
+          from: li.dataset.from, to: li.dataset.to, label: li.dataset.label,
+          kind: li.dataset.from === li.dataset.to ? 'self' : (li.dataset.kind || 'req'),
+          tone: li.dataset.tone || '',
+          set: set ? { lane: set[0], text: set[1].split('|')[0], kept: set[1].includes('|kept') } : null,
+          who: li.querySelector('.who')?.textContent || '',
+          html: (() => { const c = li.firstElementChild.cloneNode(true); c.querySelector('.who')?.remove(); return c.innerHTML; })(),
+        };
+      }),
+    };
+  });
+
+  let cur = 'bumped', idx = -1, playing = false, runToken = 0, svg, parts;
+
+  function build() {
+    const sc = scenarios[cur];
+    const H = FIRST + sc.steps.length * ROW + 24;
+    stage.innerHTML = '';
+    svg = make('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Sequence diagram: lanes for you, GitHub, CI and five installs, with one arrow per step' });
+    stage.appendChild(svg);
+    parts = { chips: {}, steps: [], acts: {} };
+    const lifeTop = CHIP_Y + 30;
+    for (const l of LANES) {
+      const x = laneX(l.id);
+      make('line', { class: 'sv-life', x1: x, y1: lifeTop, x2: x, y2: H - 10 }, svg);
+      const g = make('g', { class: 'sv-head' }, svg);
+      make('rect', { x: x - 66, y: HEAD_Y, width: 132, height: HEAD_H, rx: 6 }, g);
+      make('text', { class: 't1', x, y: HEAD_Y + 22, 'text-anchor': 'middle' }, g).textContent = l.t1;
+      make('text', { class: 't2', x, y: HEAD_Y + 40, 'text-anchor': 'middle' }, g).textContent = l.t2;
+      if (sc.start[l.id]) {
+        const c = make('g', { class: 'sv-chip' }, svg);
+        const r = make('rect', { x: x - 58, y: CHIP_Y, width: 116, height: 24, rx: 12 }, c);
+        const t = make('text', { x, y: CHIP_Y + 16, 'text-anchor': 'middle' }, c);
+        const ring = make('rect', { class: 'ring', x: x - 58, y: CHIP_Y, width: 116, height: 24, rx: 12 }, c);
+        t.textContent = sc.start[l.id];
+        parts.chips[l.id] = { g: c, r, t, ring, x, w: 116 };
+      }
+      parts.acts[l.id] = make('rect', { class: 'sv-act', x: x - 4, y: 0, width: 8, height: 26, rx: 2 }, svg);
+    }
+    parts.play = make('line', { class: 'sv-play', x1: 24, x2: W - 24, y1: FIRST - 20, y2: FIRST - 20, opacity: 0 }, svg);
+
+    sc.steps.forEach((s, i) => {
+      const y = FIRST + i * ROW;
+      const g = make('g', { class: `sv-step ${s.kind} ${s.tone ? 'tone-' + s.tone : ''} is-hidden` }, svg);
+      const step = { g, s, y };
+      if (s.kind === 'self') {
+        const x = laneX(s.from);
+        const d = `M ${x + 4} ${y - 8} H ${x + 44} V ${y + 8} H ${x + 10}`;
+        step.ln = make('path', { class: 'ln', d, pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 }, g);
+        step.hd = make('path', { class: 'hd', d: `M ${x + 5} ${y + 8} l 7 -4 v 8 z`, opacity: 0 }, g);
+        const lbx = x + 54;
+        step.bg = make('rect', { class: 'lbg', x: lbx - 4, y: y - 9, height: 18, width: 10, rx: 3 }, g);
+        step.lt = make('text', { class: 'lt', x: lbx, y: y + 4 }, g);
+        step.end = { x: x + 10, y: y + 8 };
+      } else {
+        const x1 = laneX(s.from), x2 = laneX(s.to), dir = Math.sign(x2 - x1);
+        step.x1 = x1 + dir * 5; step.x2 = x2 - dir * 6; step.dir = dir;
+        step.ln = make('line', { class: 'ln', x1: step.x1, y1: y, x2: step.x1, y2: y }, g);
+        step.hd = make('path', { class: 'hd', d: `M ${step.x2} ${y} l ${-dir * 9} -4.5 v 9 z`, opacity: 0 }, g);
+        const mid = (x1 + x2) / 2;
+        step.bg = make('rect', { class: 'lbg', x: mid, y: y - 23, height: 17, width: 10, rx: 3 }, g);
+        step.lt = make('text', { class: 'lt', x: mid, y: y - 10, 'text-anchor': 'middle' }, g);
+        step.end = { x: step.x2, y };
+      }
+      step.lt.textContent = s.label;
+      if (s.tone && s.kind === 'res') {
+        const sx = laneX(s.to) + (laneX(s.to) > laneX(s.from) ? -10 : 10);
+        step.status = make('text', { class: `sv-status ${s.tone}`, x: sx, y: y + 16, 'text-anchor': laneX(s.to) > laneX(s.from) ? 'end' : 'start', opacity: 0 }, g);
+        step.status.textContent = s.tone === 'ok' ? 'updated' : s.tone === 'fail' ? (s.from === 'ci' ? 'red check' : 'missed') : 'unchanged';
+        if (s.from === 'ci' && s.tone === 'ok') step.status.textContent = 'passed';
+      }
+      parts.steps.push(step);
+    });
+    // label backgrounds need measured text
+    requestAnimationFrame(() => Object.values(parts.chips).forEach(fitChip));
+    requestAnimationFrame(() => parts.steps.forEach((st) => {
+      try {
+        const b = st.lt.getBBox();
+        st.bg.setAttribute('x', b.x - 5); st.bg.setAttribute('width', b.width + 10);
+        st.bg.setAttribute('y', b.y - 2); st.bg.setAttribute('height', b.height + 4);
+      } catch { /* not rendered yet */ }
+    }));
+    parts.packet = make('circle', { class: 'sv-packet', r: 4, cx: -20, cy: -20, opacity: 0 }, svg);
+    parts.ripple = make('circle', { class: 'sv-ripple', r: 4, cx: -20, cy: -20, opacity: 0 }, svg);
+
+    ticksEl.innerHTML = '';
+    sc.steps.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-label', `Step ${i + 1}`);
+      if (s.tone) b.classList.add('tone-' + s.tone);
+      b.innerHTML = '<span></span>';
+      b.addEventListener('click', () => { stop(); go(i, false); });
+      ticksEl.appendChild(b);
+    });
+    document.querySelectorAll('[data-scenario-panel]').forEach((p) => p.classList.toggle('is-active', p.dataset.scenarioPanel === cur));
+    fig.querySelectorAll('[data-scenario]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scenario === cur)));
+  }
+
+  function chipState(i) {
+    const sc = scenarios[cur];
+    const st = {};
+    for (const k of Object.keys(sc.start)) st[k] = { text: sc.start[k], mode: '' };
+    for (let j = 0; j <= i; j++) {
+      const s = sc.steps[j].set;
+      if (s) st[s.lane] = { text: s.text, mode: s.kept ? 'kept' : 'new' };
+    }
+    return st;
+  }
+
+  function fitChip(c) {
+    let w = 116;
+    try { w = Math.max(96, Math.ceil(c.t.getBBox().width) + 22); } catch { /* not rendered yet */ }
+    c.w = w;
+    for (const r of [c.r, c.ring]) { r.setAttribute('x', c.x - w / 2); r.setAttribute('width', w); }
+  }
+
+  function paintChips(i, animateLane) {
+    const st = chipState(i);
+    for (const [id, c] of Object.entries(parts.chips)) {
+      const v = st[id];
+      if (c.t.textContent !== v.text) { c.t.textContent = v.text; fitChip(c); }
+      c.g.classList.toggle('is-new', v.mode === 'new');
+      c.g.classList.toggle('is-kept', v.mode === 'kept');
+      if (id === animateLane && !reduce.matches) {
+        const r0 = { x: c.x - (c.w || 116) / 2, w: c.w || 116 };
+        tween(700, (p) => {
+          const grow = 10 * p;
+          c.ring.setAttribute('x', r0.x - grow); c.ring.setAttribute('width', r0.w + grow * 2);
+          c.ring.setAttribute('y', CHIP_Y - grow); c.ring.setAttribute('height', 24 + grow * 2);
+          c.ring.setAttribute('rx', 12 + grow); c.ring.setAttribute('opacity', String(0.9 * (1 - p)));
+        });
+      }
+    }
+  }
+
+  function setStepVisual(st, state) {
+    st.g.classList.remove('is-hidden', 'is-done', 'is-current');
+    st.g.classList.add(state);
+    const full = state !== 'is-hidden';
+    if (st.s.kind === 'self') st.ln.setAttribute('stroke-dashoffset', full ? 0 : 1);
+    else st.ln.setAttribute('x2', full ? st.x2 : st.x1);
+    st.hd.setAttribute('opacity', full ? 1 : 0);
+    if (st.status) st.status.setAttribute('opacity', full ? 1 : 0);
+  }
+
+  function updateChrome(i) {
+    const sc = scenarios[cur];
+    const n = sc.steps.length;
+    counter.textContent = `${String(Math.max(0, i + 1)).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+    [...ticksEl.children].forEach((b, j) => { b.classList.toggle('is-done', j < i); b.classList.toggle('is-current', j === i); });
+    sc.items.forEach((li, j) => { li.classList.toggle('is-current', j === i); if (j === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
+    const head = caption.querySelector('.caption__step');
+    const who = caption.querySelector('[data-caption-who]');
+    const body = caption.querySelector('.caption__body');
+    if (i < 0) {
+      head.textContent = 'Ready';
+      who.textContent = cur === 'bumped' ? 'Five installs, one change' : 'Same change, no new version';
+      body.textContent = 'Each lane’s chip shows what that install has now. Press play, or step through with the arrows.';
+    } else {
+      const s = sc.steps[i];
+      head.textContent = `Step ${String(i + 1).padStart(2, '0')}`;
+      who.textContent = s.from === s.to ? laneName(s.from) : `${laneName(s.from)} → ${laneName(s.to)}`;
+      body.innerHTML = s.html;
+    }
+    caption.classList.remove('is-entering'); void caption.offsetWidth; caption.classList.add('is-entering');
+  }
+
+  async function animateStep(st, token) {
+    const s = st.s;
+    const packet = parts.packet, ripple = parts.ripple;
+    packet.setAttribute('opacity', 1);
+    if (s.kind === 'self') {
+      const len = 1;
+      await tween(620, (p) => {
+        if (token !== runToken) return;
+        st.ln.setAttribute('stroke-dashoffset', String(len - p));
+        const pt = st.ln.getPointAtLength(st.ln.getTotalLength() * p);
+        packet.setAttribute('cx', pt.x); packet.setAttribute('cy', pt.y);
+      });
+    } else {
+      await tween(Math.min(900, 320 + Math.abs(st.x2 - st.x1) * 0.9), (p) => {
+        if (token !== runToken) return;
+        const x = st.x1 + (st.x2 - st.x1) * p;
+        st.ln.setAttribute('x2', x);
+        packet.setAttribute('cx', x); packet.setAttribute('cy', st.y);
+      });
+    }
+    if (token !== runToken) return;
+    packet.setAttribute('opacity', 0);
+    st.hd.setAttribute('opacity', 1);
+    if (st.status) st.status.setAttribute('opacity', 1);
+    ripple.setAttribute('cx', st.end.x); ripple.setAttribute('cy', st.end.y);
+    tween(560, (p) => { ripple.setAttribute('r', 4 + 14 * p); ripple.setAttribute('opacity', String(0.8 * (1 - p))); });
+  }
+
+  function placeAux(i, animate) {
+    const sc = scenarios[cur];
+    for (const a of Object.values(parts.acts)) a.style.opacity = 0;
+    if (i < 0) { parts.play.setAttribute('opacity', 0); return; }
+    const s = sc.steps[i], y = FIRST + i * ROW;
+    const act = parts.acts[s.to];
+    act.setAttribute('y', y - 13); act.style.opacity = 1;
+    const y0 = Number(parts.play.getAttribute('y1'));
+    parts.play.setAttribute('opacity', 1);
+    if (animate) tween(420, (p) => { const yy = y0 + (y - y0) * p; parts.play.setAttribute('y1', yy); parts.play.setAttribute('y2', yy); });
+    else { parts.play.setAttribute('y1', y); parts.play.setAttribute('y2', y); }
+  }
+
+  async function go(i, animate) {
+    const token = ++runToken;
+    const sc = scenarios[cur];
+    i = Math.max(-1, Math.min(sc.steps.length - 1, i));
+    const forwardOne = animate && i === idx + 1 && !reduce.matches;
+    idx = i;
+    parts.packet.setAttribute('opacity', 0);
+    parts.ripple.setAttribute('opacity', 0);
+    parts.steps.forEach((st, j) => {
+      if (j < i) setStepVisual(st, 'is-done');
+      else if (j === i) { if (forwardOne) { st.g.classList.remove('is-hidden', 'is-done'); st.g.classList.add('is-current'); } else setStepVisual(st, 'is-current'); }
+      else setStepVisual(st, 'is-hidden');
+    });
+    updateChrome(i);
+    placeAux(i, forwardOne);
+    if (forwardOne) {
+      paintChips(i - 1);
+      await animateStep(parts.steps[i], token);
+      if (token !== runToken) return;
+      const set = sc.steps[i].set;
+      paintChips(i, set ? set.lane : null);
+    } else {
+      paintChips(i);
+    }
+  }
+
+  function setPlayUi(on) {
+    playBtn.querySelector('span').textContent = on ? 'Pause' : (idx >= scenarios[cur].steps.length - 1 ? 'Replay' : 'Play');
+    playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    playBtn.querySelector('svg').innerHTML = on ? '<path d="M2 1h3v10H2zM7 1h3v10H7z"/>' : '<path d="M2 1l9 5-9 5z"/>';
+  }
+  function stop() { playing = false; runToken++; setPlayUi(false); }
+  async function play() {
+    if (playing) return;
+    const sc = scenarios[cur];
+    if (idx >= sc.steps.length - 1) await go(-1, false);
+    playing = true; setPlayUi(true);
+    while (playing && idx < sc.steps.length - 1) {
+      await go(idx + 1, true);
+      if (!playing) return;
+      await wait(reduce.matches ? 600 : 1500);
+    }
+    playing = false; setPlayUi(false);
+  }
+
+  fig.querySelector('[data-act="play"]').addEventListener('click', () => (playing ? stop() : play()));
+  fig.querySelector('[data-act="next"]').addEventListener('click', () => { stop(); go(idx + 1, true); setPlayUi(false); });
+  fig.querySelector('[data-act="prev"]').addEventListener('click', () => { stop(); go(idx - 1, false); setPlayUi(false); });
+  fig.querySelector('[data-act="restart"]').addEventListener('click', () => { stop(); go(-1, false); setPlayUi(false); });
+  fig.querySelectorAll('[data-scenario]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.scenario === cur) return;
+    stop(); cur = b.dataset.scenario; idx = -1; build(); go(-1, false); setPlayUi(false);
+    if (!reduce.matches) setTimeout(play, 250);
+  }));
+  fig.addEventListener('keydown', (e) => {
+    if (e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); stop(); go(idx + 1, true); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1, false); }
+  });
+  Object.values(scenarios).forEach((sc) => sc.items.forEach((li, j) => {
+    li.tabIndex = 0;
+    const jump = () => {
+      const name = sc.ol.dataset.steps;
+      stop();
+      if (name !== cur) { cur = name; build(); }
+      go(j, false); setPlayUi(false);
+      fig.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
+    };
+    li.addEventListener('click', jump);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(); } });
+  }));
+
+  build();
+  if (reduce.matches) {
+    go(scenarios[cur].steps.length - 1, false); setPlayUi(false);
+  } else {
+    go(-1, false);
+    let started = false;
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.isIntersecting && !started) { started = true; setTimeout(play, 400); }
+        else if (!en.isIntersecting && playing) stop();
+      }
+    }, { threshold: 0.35 });
+    io.observe(fig);
+  }
+
+  /* ---------------------------------------------------------- rail */
+  const rail = document.getElementById('rail');
+  const HEAD_X = 960;
+  const versionsX = [250, 351.4, 452.9, 554.3, 655.7, 757.1, 858.6, 960];
+  const rows = [...rail.querySelectorAll('[data-row]')].map((g) => {
+    const from = Number(g.dataset.from), y = Number(g.dataset.y), idle = g.dataset.idle === 'true';
+    versionsX.filter((x) => x > from && x <= HEAD_X).forEach((x) => { if (!idle) make('circle', { class: 'rv-skip', cx: x, cy: y, r: 3 }, g); });
+    const d = `M ${from} ${y} Q ${(from + HEAD_X) / 2} ${y - 38} ${HEAD_X} ${y}`;
+    const arc = idle ? null : make('path', { class: 'rv-arc', d }, g);
+    const trail = idle ? null : make('path', { class: 'rv-trail', d, opacity: 0 }, g);
+    const halo = make('circle', { class: 'rv-halo', cx: from, cy: y, r: 11 }, g);
+    const man = make('circle', { class: `rv-man${idle ? ' idle' : ''}`, cx: from, cy: y, r: 5.5 }, g);
+    const tag = make('text', { class: 'rv-tag', x: from, y: y + 22, 'text-anchor': 'middle' }, g);
+    tag.textContent = idle ? 'stays' : 'before';
+    return { g, from, y, idle, arc, trail, halo, man, tag };
+  });
+  function railReset() {
+    rows.forEach((r) => {
+      r.man.setAttribute('cx', r.from); r.man.setAttribute('cy', r.y);
+      r.halo.setAttribute('cx', r.from); r.halo.setAttribute('cy', r.y);
+      r.tag.setAttribute('x', r.from); r.tag.textContent = r.idle ? 'stays' : 'before'; r.tag.classList.remove('ok');
+      if (r.trail) { const L = r.trail.getTotalLength(); r.trail.setAttribute('stroke-dasharray', `${L} ${L}`); r.trail.setAttribute('stroke-dashoffset', L); r.trail.setAttribute('opacity', 1); }
+    });
+  }
+  function railFinal() {
+    rows.forEach((r) => {
+      if (r.idle) return;
+      r.man.setAttribute('cx', HEAD_X); r.halo.setAttribute('cx', HEAD_X);
+      r.tag.setAttribute('x', HEAD_X); r.tag.textContent = '3.3.4'; r.tag.classList.add('ok');
+      if (r.trail) r.trail.setAttribute('stroke-dashoffset', 0);
+    });
+  }
+  let railRunning = false;
+  async function railPlay() {
+    if (railRunning) return;
+    railRunning = true;
+    railReset();
+    if (reduce.matches) { railFinal(); railRunning = false; return; }
+    await wait(300);
+    await Promise.all(rows.map(async (r, k) => {
+      if (r.idle) {
+        await wait(400);
+        await tween(1400, (p) => r.halo.setAttribute('r', String(11 + 5 * Math.sin(p * Math.PI))));
+        return;
+      }
+      await wait(k * 260);
+      const L = r.trail.getTotalLength();
+      r.tag.textContent = '';
+      await tween(1300, (p) => {
+        const pt = r.trail.getPointAtLength(L * p);
+        r.man.setAttribute('cx', pt.x); r.man.setAttribute('cy', pt.y);
+        r.halo.setAttribute('cx', pt.x); r.halo.setAttribute('cy', pt.y);
+        r.trail.setAttribute('stroke-dashoffset', String(L * (1 - p)));
+      });
+      r.tag.setAttribute('x', HEAD_X); r.tag.textContent = '3.3.4'; r.tag.classList.add('ok');
+    }));
+    railRunning = false;
+  }
+  railReset();
+  if (reduce.matches) railFinal();
+  else {
+    let railStarted = false;
+    new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting) && !railStarted) { railStarted = true; railPlay(); }
+    }, { threshold: 0.5 }).observe(rail);
+  }
+  rail.querySelector('[data-rail-replay]').addEventListener('click', railPlay);
+})();
+</script>
+</body>
+</html>

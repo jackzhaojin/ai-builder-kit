@@ -2,7 +2,7 @@
 
 What changed in each release of ai-builder-kit, newest first. One version covers the whole repo: it lives in `plugin.json`, `.codex-plugin/plugin.json` and the top of `.claude-plugin/marketplace.json`, and each release is tagged `vX.Y.Z` in git.
 
-From 3.3.1 on, every push that changes a skill or plugin comes with a new version and a section here, so each update has a number. Claude Code and `npx skills` installs follow the commit and pick up each push on their next update; Codex installs follow the version (see "Keeping it up to date" in [README.md](README.md)).
+From 3.3.1 on, every push that changes a skill or plugin comes with a new version and a section here, so each update has a number. Claude Code skill plugins and `npx skills` installs follow the commit and pick up each push on their next update; the `ai-builder-kit` bundle (in Claude Code and in Codex) and the hook plugin follow the version (see "Keeping it up to date" in [README.md](README.md)).
 
 - **Major**: a skill changes behavior that users have to know about, such as a `!` commit
 - **Minor**: a new skill
