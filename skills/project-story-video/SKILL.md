@@ -183,7 +183,10 @@ Work in this order. The order matters because each step fixes something the next
 10. **Fix, render, test again.** Any fix means a new render, a new run and a new look. One clean pass
     with nothing found is the bar, for each cut.
 11. **The deeper pass**, before the film goes to its owner: `scripts/deep_frames.py`, `deep_audio.py`
-    and `deep_sync.py` measure what an agent cannot hear or watch. See below.
+    and `deep_sync.py` measure what an agent cannot hear or watch. See below. Optional, and only on the
+    owner's word: when they have Google's `agy` CLI and a Google AI Pro subscription, Gemini can watch and
+    listen to the render and catch a clipped or mispronounced word (`references/gemini-review.md`). Its
+    findings are leads to verify, never verdicts; without `agy`, skip it.
 12. **Hand over.** `scripts/sheet.py renders/<name>.mp4`, a phone copy, a README, the files where the
     owner keeps them, and a message that leads with the link. `references/handover.md`.
 13. **Upload only when the owner says to, naming who can see it.** `references/handover.md` has the

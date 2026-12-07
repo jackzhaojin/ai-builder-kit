@@ -147,7 +147,9 @@ write a line word for word over the music, its words are intelligible. A speech 
 times are too coarse (hundreds of milliseconds) to test sync: use `deep_sync.py` for that.
 
 Local tools only. "As much testing as you can" does not lift limits on spend or on sending a private
-film to an outside service.
+film to an outside service. The one exception is a review by Gemini, which watches and listens to the
+render and can catch a clipped or mispronounced word that a transcript writes correctly. It is optional,
+it sends the film to Google, and it runs only on the owner's word: `references/gemini-review.md`.
 
 ## Looking, when you cannot watch
 

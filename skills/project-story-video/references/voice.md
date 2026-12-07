@@ -353,6 +353,16 @@ Measured, then cut and rendered; not yet heard by the owner:
   and the owner chose that last one by ear. `"voice.lead_in"` (for example "All right.") is said first in
   every part's request and cut off: it takes the opening "ah". Where it runs into the first line with no
   pause, `vo.py --parts` leaves that line uncut: voice the part again.
+- **After any lead-in cut, check the first word.** Its first letters must have a length above zero in the
+  clip's character times, and the clip must not open at full level. A cut that took the start of the first
+  word still transcribes as the whole word, from context. Found by a review that listened to the render
+  (`references/gemini-review.md`).
+- **A word the voice says wrong can be respelled for the voice only.** Change the spelling only in the text
+  sent to the provider ("lyve" for the "live" that rhymes with "five", hyphenated letters for an acronym
+  read as a word): move the line's clip aside, respell the word in `audio/lines.json`, voice the line,
+  and put the script's spelling back. Then set the letters in the clip's JSON (`characters`) back to the
+  script's spelling, so the captions do not change. With the same number of letters, put them back one
+  for one; where hyphens were added, drop them and keep the first start and the last end.
 
 ## Not tested yet
 
