@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">competing-pr-triage: two PRs for one task, one to keep</title>
+  <desc id="story-desc">Two agents opened PRs for the same upload retry task, and you ask to compare PR 41 and PR 42. The skill reads both diffs and the goal doc, then gives every requirement a verdict per PR: PR 41 left backoff partial and reframed R3 by editing the spec, PR 42 implemented R1 to R3 but not R4, and neither ran the end-to-end test. The extras check finds 3 files in PR 41 that map to no requirement and none in PR 42. It recommends adopting PR 42 and closing PR 41, with next moves you can pick from: port the R4 logging from PR 41, run the upload test, merge with gh pr merge 42 --merge, or do nothing.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary (reuse, extend, or replace) */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok { fill: var(--ok); } .fail { fill: var(--fail); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fail-ring { fill: var(--fail-soft); stroke: var(--fail); }
+    .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
+    .wire-ac { fill: none; stroke: var(--accent); stroke-width: 1.75; }
+    .term { fill: var(--code); } .term:not(.type) { stroke: var(--line); }
+    .tc { font: 400 12px var(--mono); fill: var(--code-ink); }
+    .tc-f { fill: var(--code-faint); } .tc-a { fill: var(--code-accent); } .tc-o { fill: var(--code-ok); } .tc-g { fill: var(--code-gold); }
+    /* this story: verdict marks, the pick, and the two PRs (cyan, amber) */
+    .part-ring { fill: none; stroke: var(--faint); stroke-width: 1.25; } .part-fill { fill: var(--faint); }
+    .x-mark { fill: none; stroke: var(--fail); stroke-width: 1.6; stroke-linecap: round; }
+    .warn { fill: var(--fail-soft); stroke: var(--fail); stroke-linejoin: round; }
+    .warn-mark { fill: none; stroke: var(--fail); stroke-width: 1.6; stroke-linecap: round; }
+    .t-fail { font: 600 13px var(--sans); fill: var(--fail); }
+    .v { font: 600 12px var(--mono); fill: var(--faint); }
+    .pick { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .stamp { fill: var(--accent); }
+    .stamp-t { font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--paper); }
+    .pa { fill: var(--cyan); } .pb { fill: var(--amber); }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100%
+       Six beats: use 2-16, 16-30, 30-44, 44-58, 58-72, 72-87 and write the keyframes the same way. */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    /* in-N: appears at the start of beat N and stays until the loop ends. in-Nb: the middle of beat N. */
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* draw-N: a path with pathLength="1" draws itself in during beat N.
+       Every keyframe that changes a property must state the others it animates (opacity here), or the
+       browser fades them across the whole loop from the base value. */
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    /* type-N: a cover rect (same fill as what is under the text) shrinks to the right, so text types in */
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    /* pop-N: a badge or stamp lands with a small overshoot */
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* captions: each shows only during its beat; the last one stays through the hold */
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    /* the rail: the line fills across the loop and each beat's dot lights up when its beat starts */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+  <!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">Two PRs, <tspan class="title-em">one to keep</tspan></text>
+  <rect class="slug-box" x="752" y="34" width="160" height="26" rx="6"/>
+  <text class="slug" x="832" y="51" text-anchor="middle">competing-pr-triage</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage: x 48 to 912, y 128 to 430 -->
+  <g>
+    <!-- beat 1: the ask, and the two branches side by side -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="132" width="172" height="74" rx="10"/>
+      <text class="lbl" x="64" y="154">You say</text>
+      <text class="h" x="64" y="177">"compare PR 41</text>
+      <text class="h" x="64" y="196">and PR 42"</text>
+    </g>
+    <g class="a in-1b">
+      <rect class="card" x="228" y="132" width="156" height="294" rx="10"/>
+      <text class="lbl pa" x="244" y="154">PR #41 · agent A</text>
+      <text class="m-ink" x="244" y="177">a/upload-retry</text>
+      <text class="t" x="244" y="196">9 files, +212 -30</text>
+      <line class="rule" x1="240" y1="216" x2="372" y2="216"/>
+      <text class="lbl" x="244" y="238">Status</text>
+    </g>
+    <g class="a in-1b">
+      <rect class="card" x="392" y="132" width="156" height="294" rx="10"/>
+      <text class="lbl pb" x="408" y="154">PR #42 · agent B</text>
+      <text class="m-ink" x="408" y="177">b/upload-retry</text>
+      <text class="t" x="408" y="196">5 files, +96 -12</text>
+      <line class="rule" x1="404" y1="216" x2="536" y2="216"/>
+      <text class="lbl" x="408" y="238">Status</text>
+    </g>
+
+    <!-- beat 2: the goal doc gives the rows; no goal doc, no verdict -->
+    <g class="a in-2">
+      <rect class="card" x="48" y="216" width="172" height="210" rx="10"/>
+      <text class="m-ink" x="64" y="238">goal-3.2.md</text>
+      <text class="m-ink" x="64" y="270">R1</text><text class="t" x="98" y="270">Retry on failure</text>
+      <text class="m-ink" x="64" y="304">R2</text><text class="t" x="98" y="304">Backoff delay</text>
+      <text class="m-ink" x="64" y="338">R3</text><text class="t" x="98" y="338">Cap at 5 tries</text>
+      <text class="m-ink" x="64" y="372">R4</text><text class="t" x="98" y="372">Log each retry</text>
+      <text class="m-ink" x="64" y="406">E2E</text><text class="t" x="98" y="406">Upload test</text>
+      <path class="rule" d="M 64 282 H 204 M 64 316 H 204 M 64 350 H 204 M 64 384 H 204"/>
+      <path class="rule" d="M 244 282 H 368 M 244 316 H 368 M 244 350 H 368 M 244 384 H 368"/>
+      <path class="rule" d="M 408 282 H 532 M 408 316 H 532 M 408 350 H 532 M 408 384 H 532"/>
+    </g>
+
+    <!-- beat 3: a verdict per requirement per PR -->
+    <g class="a in-3">
+      <text class="lbl" x="588" y="238" text-anchor="middle">Verdict</text>
+      <path class="rule" d="M 562 282 H 614 M 562 316 H 614 M 562 350 H 614 M 562 384 H 614"/>
+      <circle class="ok-ring" cx="250" cy="265" r="7"/><path class="ok-mark" d="M 246.5 265 l 2.5 2.5 l 4.5 -5"/><text class="t" x="264" y="270">Implemented</text>
+      <circle class="ok-ring" cx="414" cy="265" r="7"/><path class="ok-mark" d="M 410.5 265 l 2.5 2.5 l 4.5 -5"/><text class="t" x="428" y="270">Implemented</text>
+      <text class="v" x="588" y="270" text-anchor="middle">Tie</text>
+      <circle class="part-ring" cx="250" cy="299" r="7"/><path class="part-fill" d="M 250 292 A 7 7 0 0 1 250 306 Z"/><text class="t" x="264" y="304">Partial</text>
+      <circle class="ok-ring" cx="414" cy="299" r="7"/><path class="ok-mark" d="M 410.5 299 l 2.5 2.5 l 4.5 -5"/><text class="t" x="428" y="304">Implemented</text>
+      <text class="v pb" x="588" y="304" text-anchor="middle">#42</text>
+    </g>
+    <g class="a in-3b">
+      <path class="warn" d="M 250 325.5 L 258 339.5 L 242 339.5 Z"/><path class="warn-mark" d="M 250 330 v 4.5 M 250 337.2 v 0.1"/><text class="t-fail" x="264" y="338">Reframed</text>
+      <circle class="ok-ring" cx="414" cy="333" r="7"/><path class="ok-mark" d="M 410.5 333 l 2.5 2.5 l 4.5 -5"/><text class="t" x="428" y="338">Implemented</text>
+      <text class="v pb" x="588" y="338" text-anchor="middle">#42</text>
+      <circle class="ok-ring" cx="250" cy="367" r="7"/><path class="ok-mark" d="M 246.5 367 l 2.5 2.5 l 4.5 -5"/><text class="t" x="264" y="372">Implemented</text>
+      <circle class="fail-ring" cx="414" cy="367" r="7"/><path class="x-mark" d="M 411 364 l 6 6 M 417 364 l -6 6"/><text class="t" x="428" y="372">Not addressed</text>
+      <text class="v pa" x="588" y="372" text-anchor="middle">#41</text>
+      <circle class="fail-ring" cx="250" cy="401" r="7"/><path class="x-mark" d="M 247 398 l 6 6 M 253 398 l -6 6"/><text class="t" x="264" y="406">Not addressed</text>
+      <circle class="fail-ring" cx="414" cy="401" r="7"/><path class="x-mark" d="M 411 398 l 6 6 M 417 398 l -6 6"/><text class="t" x="428" y="406">Not addressed</text>
+      <text class="v" x="588" y="406" text-anchor="middle">Neither</text>
+    </g>
+
+    <!-- beat 4: the extras check, every changed file against the goal -->
+    <g class="a in-4">
+      <rect class="card" x="644" y="132" width="268" height="144" rx="10"/>
+      <text class="lbl" x="662" y="155">Scope audit · extras</text>
+      <text class="m-ink" x="662" y="179">Extras in <tspan class="pa">PR #41</tspan>: 3 files</text>
+      <path class="x-mark" d="M 664 193 l 6 6 M 670 193 l -6 6"/><text class="m" x="680" y="200">docs/goal-3.2.md</text><text class="lbl" x="894" y="200" text-anchor="end">spec edit</text>
+      <path class="x-mark" d="M 664 212 l 6 6 M 670 212 l -6 6"/><text class="m" x="680" y="219">package.json</text><text class="lbl" x="894" y="219" text-anchor="end">dep bump</text>
+      <path class="x-mark" d="M 664 231 l 6 6 M 670 231 l -6 6"/><text class="m" x="680" y="238">README.md</text><text class="lbl" x="894" y="238" text-anchor="end">not asked</text>
+    </g>
+    <g class="a in-4b">
+      <circle class="ok-ring" cx="669" cy="257" r="7"/><path class="ok-mark" d="M 665.5 257 l 2.5 2.5 l 4.5 -5"/>
+      <text class="m-ink" x="684" y="261">Extras in <tspan class="pb">PR #42</tspan>: 0 files</text>
+    </g>
+
+    <!-- beat 5: one branch recommended, with next moves you pick from -->
+    <g class="a in-5">
+      <rect class="pick" x="389" y="129" width="162" height="300" rx="12"/>
+    </g>
+    <g class="a pop-5">
+      <rect class="stamp" x="436" y="121" width="68" height="20" rx="10"/>
+      <text class="stamp-t" x="470" y="135" text-anchor="middle">Adopt</text>
+    </g>
+    <g class="a in-5">
+      <rect class="card-accent" x="644" y="288" width="268" height="138" rx="10"/>
+      <text class="lbl" x="662" y="310">Recommendation · you pick</text>
+      <text class="h" x="662" y="334">Adopt PR #42, close #41</text>
+      <text class="m ac" x="662" y="357">1</text><text class="m" x="680" y="357">port R4 logging from #41</text>
+      <text class="m ac" x="662" y="375">2</text><text class="m" x="680" y="375">run the E2E upload test</text>
+      <text class="m ac" x="662" y="393">3</text><text class="m" x="680" y="393">gh pr merge 42 --merge</text>
+      <text class="m ac" x="662" y="411">4</text><text class="m" x="680" y="411">do nothing yet</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat, 17 px, keep each under about 80 characters -->
+  <text class="cap a cap-1" x="48" y="462">Two agents did the same task. You say <tspan class="k">"compare PR 41 and PR 42"</tspan>.</text>
+  <text class="cap a cap-2" x="48" y="462">It reads <tspan class="k">both diffs and the goal doc</tspan>. With no goal doc, it asks first.</text>
+  <text class="cap a cap-3" x="48" y="462">Each requirement gets a <tspan class="k">verdict per PR</tspan>. Rewriting the spec disqualifies.</text>
+  <text class="cap a cap-4" x="48" y="462">Then the <tspan class="k">extras check</tspan>: every changed file must map to a requirement.</text>
+  <text class="cap a cap-5" x="48" y="462">It <tspan class="k">recommends one branch</tspan> with a follow-up plan. You choose what runs next.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Ask</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 Read</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Verdicts</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 Extras</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Pick</text>
+  </g>
+</svg>

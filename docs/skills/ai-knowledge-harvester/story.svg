@@ -1,0 +1,270 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">AI Knowledge Harvester: AI docs, filed by project</title>
+  <desc id="story-desc">You run the skill on a repo called harbor, or paste an AI chat export. It finds the AI docs (CLAUDE.md, ai-docs, local-ai-docs) and skips project docs, READMEs and .env files, sorts each into spec, prompt log or working doc, and waits for your OK. It copies each one into a private ai-knowledge repo under projects, then repo, then sub-project, then type, with a dated file name and frontmatter, next to projects harvested earlier. The source repo stays untouched, and it commits locally but never pushes.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary (reuse, extend, or replace) */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok { fill: var(--ok); } .fail { fill: var(--fail); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fail-ring { fill: var(--fail-soft); stroke: var(--fail); }
+    .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
+    .wire-ac { fill: none; stroke: var(--accent); stroke-width: 1.75; }
+    .term { fill: var(--code); } .term:not(.type) { stroke: var(--line); }
+    .tc { font: 400 12px var(--mono); fill: var(--code-ink); }
+    .tc-f { fill: var(--code-faint); } .tc-a { fill: var(--code-accent); } .tc-o { fill: var(--code-ok); } .tc-g { fill: var(--code-gold); }
+
+    /* ---------- this story: ai-knowledge-harvester */
+    .fill-ac { fill: var(--accent); }
+    .m-s { font: 400 11px var(--mono); fill: var(--faint); }
+    .m-f { font: 400 12px var(--mono); fill: var(--faint); }
+    .t-s { font: 400 12px var(--sans); fill: var(--muted); }
+    .t-ink { font: 500 13px var(--sans); fill: var(--ink); }
+    .found { fill: var(--accent); }
+    .skip-dot { fill: none; stroke: var(--line-strong); }
+    .strike { stroke: var(--faint); stroke-width: 1; }
+    .ty { fill: var(--surface); }
+    .ty-spec { stroke: var(--blue); } .ty-log { stroke: var(--amber); } .ty-work { stroke: var(--cyan); }
+    .tyt { font: 500 11px var(--mono); }
+    .tyt-spec, .dt-spec { fill: var(--blue); } .tyt-log, .dt-log { fill: var(--amber); } .tyt-work, .dt-work { fill: var(--cyan); }
+    .fm { fill: var(--raised); stroke: var(--line); }
+    .pill { fill: var(--accent); }
+    .pill-t { font: 600 11px var(--sans); fill: var(--paper); }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100%
+       Six beats: use 2-16, 16-30, 30-44, 44-58, 58-72, 72-87 and write the keyframes the same way. */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    /* in-N: appears at the start of beat N and stays until the loop ends. in-Nb: the middle of beat N. */
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* draw-N: a path with pathLength="1" draws itself in during beat N.
+       Every keyframe that changes a property must state the others it animates (opacity here), or the
+       browser fades them across the whole loop from the base value. */
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    /* type-N: a cover rect (same fill as what is under the text) shrinks to the right, so text types in */
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    /* pop-N: a badge or stamp lands with a small overshoot */
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* captions: each shows only during its beat; the last one stays through the hold */
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    /* the rail: the line fills across the loop and each beat's dot lights up when its beat starts */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+<!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">AI docs, <tspan class="title-em" dx="3">filed by project</tspan></text>
+  <rect class="slug-box" x="722" y="34" width="190" height="26" rx="6"/>
+  <text class="slug" x="817" y="51" text-anchor="middle">ai-knowledge-harvester</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage: x 48 to 912, y 128 to 430 -->
+  <g>
+    <!-- beat 1: the ask, a repo or a pasted export -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="128" width="422" height="54" rx="10"/>
+      <text class="lbl" x="66" y="149">You run</text>
+      <text class="m-ink" x="66" y="172"><tspan class="fill-ac">/ai-knowledge-harvester</tspan> harvest AI docs from harbor</text>
+    </g>
+    <g class="a in-1b">
+      <rect class="card" x="520" y="128" width="392" height="54" rx="10"/>
+      <text class="lbl" x="538" y="149">Or paste an AI export</text>
+      <text class="m" x="538" y="172">You said: …  ChatGPT said: …</text>
+    </g>
+
+    <!-- beat 2: it scans the repo; the knowledge repo is already there -->
+    <g class="a in-2">
+      <rect class="card" x="48" y="196" width="422" height="176" rx="10"/>
+      <text class="lbl" x="66" y="218">harbor · source repo</text>
+      <line class="rule" x1="66" y1="228" x2="452" y2="228"/>
+      <circle class="found" cx="72" cy="246" r="3.5"/>
+      <text class="m-ink" x="84" y="250">CLAUDE.md</text>
+      <circle class="found" cx="72" cy="267" r="3.5"/>
+      <text class="m-ink" x="84" y="271">ai-docs/auth-spec.md</text>
+      <circle class="found" cx="72" cy="288" r="3.5"/>
+      <text class="m-ink" x="84" y="292">local-ai-docs/session-12.md</text>
+      <circle class="skip-dot" cx="72" cy="309" r="3.5"/>
+      <text class="m-f" x="84" y="313">docs/setup.md</text>
+      <line class="strike" x1="84" y1="309" x2="178" y2="309"/>
+      <text class="m-s" x="452" y="313" text-anchor="end">project docs, skip</text>
+      <circle class="skip-dot" cx="72" cy="330" r="3.5"/>
+      <text class="m-f" x="84" y="334">README.md</text>
+      <line class="strike" x1="84" y1="330" x2="149" y2="330"/>
+      <text class="m-s" x="452" y="334" text-anchor="end">public docs, skip</text>
+      <circle class="skip-dot" cx="72" cy="351" r="3.5"/>
+      <text class="m-f" x="84" y="355">.env</text>
+      <line class="strike" x1="84" y1="351" x2="113" y2="351"/>
+      <text class="m-s" x="452" y="355" text-anchor="end">env file, skip</text>
+    </g>
+    <g class="a in-2b">
+      <rect class="card" x="520" y="196" width="392" height="234" rx="10"/>
+      <text class="lbl" x="538" y="218">ai-knowledge/projects · private</text>
+      <line class="rule" x1="538" y1="228" x2="894" y2="228"/>
+      <text class="m-ink" x="538" y="250">acme-tools/sync-bot/</text>
+      <text class="m-s" x="894" y="250" text-anchor="end">monorepo</text>
+      <circle class="dt-spec" cx="556" cy="265" r="3"/>
+      <text class="m" x="566" y="269">specs/2026-10-14-01-prd.md</text>
+    </g>
+
+    <!-- beat 3: it sorts each doc by type and waits for your OK -->
+    <g class="a in-3">
+      <rect class="ty ty-work" x="352" y="236" width="100" height="20" rx="4"/>
+      <text class="tyt tyt-work" x="402" y="250" text-anchor="middle">working-doc</text>
+      <rect class="ty ty-spec" x="352" y="257" width="100" height="20" rx="4"/>
+      <text class="tyt tyt-spec" x="402" y="271" text-anchor="middle">spec</text>
+      <rect class="ty ty-log" x="352" y="278" width="100" height="20" rx="4"/>
+      <text class="tyt tyt-log" x="402" y="292" text-anchor="middle">prompt-log</text>
+    </g>
+    <g class="a in-3b">
+      <text class="t-s" x="396" y="218" text-anchor="end">3 to copy. Proceed?</text>
+      <rect class="pill" x="404" y="206" width="48" height="18" rx="4"/>
+      <text class="pill-t" x="428" y="219" text-anchor="middle">yes</text>
+    </g>
+
+    <!-- beat 4: copied under project, sub-project and type, with frontmatter -->
+    <path class="wire-ac draw a draw-4" pathLength="1" d="M 470 288 C 496 288, 494 309, 520 309"/>
+    <path class="wire-ac draw a draw-4" pathLength="1" d="M 716 182 V 196"/>
+    <g class="a in-4">
+      <text class="m-ink" x="538" y="290">harbor/harbor/</text>
+      <text class="m-s" x="894" y="290" text-anchor="end">repo name twice</text>
+      <circle class="dt-spec" cx="556" cy="305" r="3"/>
+      <text class="m" x="566" y="309">specs/2026-11-02-01-auth-spec.md</text>
+      <circle class="dt-log" cx="556" cy="324" r="3"/>
+      <text class="m" x="566" y="328">prompt-logs/2026-11-20-01-session-12.md</text>
+      <circle class="dt-work" cx="556" cy="362" r="3"/>
+      <circle class="dt-log" cx="556" cy="343" r="3"/>
+      <text class="m" x="566" y="347">prompt-logs/2026-12-06-chatgpt-auth.md</text>
+      <text class="m-s" x="894" y="347" text-anchor="end">pasted</text>
+      <text class="m" x="566" y="366">working-docs/2026-12-01-01-claude-md.md</text>
+    </g>
+    <g class="a in-4b">
+      <rect class="fm" x="538" y="378" width="356" height="42" rx="6"/>
+      <text class="m-s" x="550" y="395">type: working-doc · duplicate: true</text>
+      <text class="m-s" x="550" y="411">source_tool: claude-code · harvested: 2026-12-06</text>
+    </g>
+
+    <!-- beat 5: copy, not move; commit, never push -->
+    <g class="a in-5">
+      <rect class="card" x="48" y="386" width="422" height="44" rx="10"/>
+      <circle class="ok-ring" cx="70" cy="408" r="9"/>
+      <path class="ok-mark" d="M 65.5 408 l 3 3 l 6 -6.5"/>
+      <text class="t-ink" x="86" y="413">harbor unchanged</text>
+      <circle class="ok-ring" cx="216" cy="408" r="9"/>
+      <path class="ok-mark" d="M 211.5 408 l 3 3 l 6 -6.5"/>
+      <text class="t-ink" x="232" y="413">commit, local</text>
+    </g>
+    <g class="a pop-5">
+      <circle class="ok-ring" cx="340" cy="408" r="9"/>
+      <path class="ok-mark" d="M 335.5 408 l 3 3 l 6 -6.5"/>
+      <text class="t-ink" x="356" y="413">never push</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat -->
+  <text class="cap a cap-1" x="48" y="462">Run it on a repo, or <tspan class="k">paste an export</tspan> from ChatGPT or Claude web.</text>
+  <text class="cap a cap-2" x="48" y="462">It finds the <tspan class="k">AI docs</tspan> in the repo and skips project docs, READMEs and .env.</text>
+  <text class="cap a cap-3" x="48" y="462">It sorts each one into spec, prompt log or working doc, and <tspan class="k">waits for your OK</tspan>.</text>
+  <text class="cap a cap-4" x="48" y="462">Each doc is <tspan class="k">copied under its project and type</tspan>, dated, with frontmatter.</text>
+  <text class="cap a cap-5" x="48" y="462">The source repo stays untouched. It commits locally and <tspan class="k">never pushes</tspan>.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Ask</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 Scan</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Sort</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 File</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Safe</text>
+  </g>
+</svg>

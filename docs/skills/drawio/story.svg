@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">drawio: swimlane diagrams in draw.io XML, exported and checked version by version</title>
+  <desc id="story-desc">You ask for a draw.io diagram of a checkout; the skill asks only the choices you left open, as multiple choice with recommended defaults, then builds one swimlane at a time with 4 colors, a database cylinder, orthogonal edges and a dashed line only for a reply. It exports cart-v1.png with the draw.io CLI and reads it, finds an edge crossing a box, moves the boxes and saves v2 beside v1, and the version you pick becomes cart.drawio.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary (reuse, extend, or replace) */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok { fill: var(--ok); } .fail { fill: var(--fail); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fail-ring { fill: var(--fail-soft); stroke: var(--fail); }
+    .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
+    .wire-ac { fill: none; stroke: var(--accent); stroke-width: 1.75; }
+    .term { fill: var(--code); } .term:not(.type) { stroke: var(--line); }
+    .tc { font: 400 12px var(--mono); fill: var(--code-ink); }
+    .tc-f { fill: var(--code-faint); } .tc-a { fill: var(--code-accent); } .tc-o { fill: var(--code-ok); } .tc-g { fill: var(--code-gold); }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100%
+       Six beats: use 2-16, 16-30, 30-44, 44-58, 58-72, 72-87 and write the keyframes the same way. */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    /* in-N: appears at the start of beat N and stays until the loop ends. in-Nb: the middle of beat N. */
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* draw-N: a path with pathLength="1" draws itself in during beat N.
+       Every keyframe that changes a property must state the others it animates (opacity here), or the
+       browser fades them across the whole loop from the base value. */
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    /* type-N: a cover rect (same fill as what is under the text) shrinks to the right, so text types in */
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    /* pop-N: a badge or stamp lands with a small overshoot */
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* captions: each shows only during its beat; the last one stays through the hold */
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    /* the rail: the line fills across the loop and each beat's dot lights up when its beat starts */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+    /* ---------- this story: drawio. A crisp stage: square grid, swimlanes, orthogonal edges, filled arrowheads.
+       The skill's 4 hex colors are shown with the nearest design-system tokens. */
+    .gridline { fill: none; stroke: var(--line); stroke-width: 1; }
+    .edge { stroke: var(--line); }
+    .lane { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; }
+    .lane-h { stroke: var(--ink); stroke-width: 1.5; }
+    .lane-t { font: 600 12px var(--sans); fill: var(--ink); }
+    .bx { fill: var(--surface); stroke-width: 1.75; }
+    .e { fill: none; stroke-width: 1.75; }
+    .dash { stroke-dasharray: 5 4; }
+    .bl { font: 500 12px var(--sans); } .lg { font: 500 11px var(--sans); }
+    .el { font: italic 400 11px var(--sans); }
+    .s-ink { stroke: var(--ink); } .s-bl { stroke: var(--blue); } .s-ro { stroke: var(--rose); } .s-am { stroke: var(--amber); }
+    .f-ink { fill: var(--ink); } .f-bl { fill: var(--blue); } .f-ro { fill: var(--rose); } .f-am { fill: var(--amber); }
+    .chip { fill: var(--surface); stroke: var(--line-strong); } .chip-rec { fill: var(--accent-soft); stroke: var(--accent); }
+    .ct { font: 400 11px var(--mono); fill: var(--muted); } .ct-rec { font: 600 11px var(--mono); fill: var(--accent); }
+    .flag-box { fill: none; stroke: var(--fail); stroke-width: 2; }
+    .fail-mark { fill: none; stroke: var(--fail); stroke-width: 1.75; stroke-linecap: round; }
+    .tag { font: 500 11px var(--mono); fill: var(--fail); }
+    /* cross-frame edges come last, at the end of beat 3 */
+    .draw-3b { animation-name: draw-3b; } .draw-3c { animation-name: draw-3c; }
+    @keyframes draw-3b { 0%, 44% { stroke-dashoffset: 1; opacity: 1; } 49%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3c { 0%, 47% { stroke-dashoffset: 1; opacity: 1; } 52%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    .in-3c { animation-name: in-3c; }
+    @keyframes in-3c { 0%, 50% { opacity: 0; } 52%, 96% { opacity: 1; } 100% { opacity: 0; } }
+    .type-4 { animation-name: type-4; animation-timing-function: steps(24, end); }
+    @keyframes type-4 { 0%, 54% { transform: scaleX(1); } 62%, 100% { transform: scaleX(0); } }
+    /* v1, the first export: on screen in beats 3 and 4, replaced by v2 in the finished frame */
+    .v1 { opacity: 0; animation-name: v1; }
+    @keyframes v1 { 0%, 36% { opacity: 0; } 39%, 69% { opacity: 1; } 71%, 100% { opacity: 0; } }
+    g.v1 { animation-name: v1g; }
+    @keyframes v1g { 0%, 44% { opacity: 0; } 47%, 69% { opacity: 1; } 71%, 100% { opacity: 0; } }
+    /* the check's mark on the problem: beat 4 only */
+    .flag { opacity: 0; animation-name: flag; }
+    @keyframes flag { 0%, 56% { opacity: 0; transform: scale(0.9); } 59%, 69% { opacity: 1; transform: none; } 71%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+  <!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">Swimlane diagrams in <tspan class="title-em">draw.io XML</tspan></text>
+  <rect class="slug-box" x="752" y="34" width="160" height="26" rx="6"/>
+  <text class="slug" x="832" y="51" text-anchor="middle">drawio</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage: x 48 to 912, y 128 to 430 -->
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path class="gridline" d="M 20 0 H 0 V 20"/></pattern>
+  </defs>
+  <g>
+    <!-- beat 1: you ask for a draw.io diagram and name the parts -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="128" width="240" height="86" rx="10"/>
+      <text class="lbl" x="66" y="152">You say</text>
+      <text class="h" x="66" y="177">"Draw checkout in draw.io"</text>
+      <text class="t" x="66" y="199">cart, fraud model, review desk, DB</text>
+    </g>
+    <!-- beat 2: multiple-choice interview, recommended defaults marked -->
+    <g class="a in-2">
+      <rect class="card" x="48" y="228" width="240" height="202" rx="10"/>
+      <text class="lbl" x="66" y="252">Interview</text>
+      <rect class="chip-rec" x="166" y="243" width="16" height="11" rx="4"/>
+      <text class="lbl" x="270" y="252" text-anchor="end">recommended</text>
+      <text class="t" x="66" y="276">You left 2 of 8 choices open</text>
+      <text class="m" x="66" y="304">Color axis?</text>
+      <rect class="chip" x="66" y="310" width="47" height="18" rx="4"/><text class="ct" x="89.5" y="323" text-anchor="middle">owner</text><rect class="chip-rec" x="119" y="310" width="87" height="18" rx="4"/><text class="ct-rec" x="162.5" y="323" text-anchor="middle">determinism</text><rect class="chip" x="212" y="310" width="40" height="18" rx="4"/><text class="ct" x="232" y="323" text-anchor="middle">none</text>
+      <text class="m" x="66" y="352">Exception paths?</text>
+      <rect class="chip-rec" x="66" y="358" width="80" height="18" rx="4"/><text class="ct-rec" x="106" y="371" text-anchor="middle">red+italic</text><rect class="chip" x="152" y="358" width="67" height="18" rx="4"/><text class="ct" x="185.5" y="371" text-anchor="middle">inline ?</text><rect class="chip" x="225" y="358" width="40" height="18" rx="4"/><text class="ct" x="245" y="371" text-anchor="middle">none</text>
+    </g>
+    <g class="a in-2b">
+      <text class="lbl" x="66" y="419">You</text>
+      <rect class="card-accent" x="188" y="405" width="82" height="20" rx="10"/>
+      <text class="m-ink" x="229" y="419" text-anchor="middle">defaults</text>
+    </g>
+
+    <!-- beat 3: it builds one swimlane at a time, cross-frame edges last -->
+    <g class="a in-3">
+      <rect class="card" x="312" y="128" width="600" height="212" rx="10"/>
+      <rect x="313" y="129" width="598" height="210" rx="9" fill="url(#grid)"/>
+      <text class="lbl" x="894" y="150" text-anchor="end">4 colors · orthogonal</text>
+      <rect class="bx s-ink" x="330" y="172" width="70" height="20" rx="4"/><text class="lg f-ink" x="365" y="186" text-anchor="middle">User</text><rect class="bx s-bl" x="330" y="198" width="70" height="20" rx="4"/><text class="lg f-bl" x="365" y="212" text-anchor="middle">Det.</text><rect class="bx s-ro" x="330" y="224" width="70" height="20" rx="4"/><text class="lg f-ro" x="365" y="238" text-anchor="middle">Agentic</text><rect class="bx s-am" x="330" y="250" width="70" height="20" rx="4"/><text class="lg f-am" x="365" y="264" text-anchor="middle">Mix</text>
+      <rect class="lane" x="418" y="162" width="182" height="168"/><line class="lane-h" x1="418" y1="186" x2="600" y2="186"/><text class="lane-t" x="509" y="178" text-anchor="middle">Storefront</text>
+      <rect class="bx s-ink" x="459" y="202" width="100" height="34" rx="6"/><text class="bl f-ink" x="509" y="223" text-anchor="middle">Browser</text>
+      <rect class="bx s-bl" x="459" y="276" width="100" height="34" rx="6"/><text class="bl f-bl" x="509" y="297" text-anchor="middle">Cart API</text>
+    </g>
+    <text class="m a v1" x="330" y="150">cart-v1.drawio</text>
+    <text class="m a in-5" x="330" y="150">cart-v2.drawio</text>
+    <path class="e s-ink draw a draw-3" pathLength="1" d="M 494 236 V 275"/><polygon class="f-ink a in-3b" points="494,276 489.5,268 498.5,268"/>
+    <g class="a in-3b">
+      <path class="e s-bl dash" d="M 524 276 V 237"/>
+      <polygon class="f-bl" points="524,236 519.5,244 528.5,244"/>
+      <text class="el f-bl" x="531" y="262">reply</text>
+      <rect class="lane" x="630" y="162" width="266" height="168"/><line class="lane-h" x1="630" y1="186" x2="896" y2="186"/><text class="lane-t" x="763" y="178" text-anchor="middle">Orders</text>
+    </g>
+    <g class="a in-3b"><path class="bx s-bl" d="M 800 202 A 38 6 0 0 1 876 202 V 236 A 38 6 0 0 1 800 236 Z"/><path class="e s-bl" d="M 800 202 A 38 6 0 0 0 876 202"/><text class="bl f-bl" x="838" y="226.0" text-anchor="middle">Orders DB</text></g>
+    <!-- v1: the first export. Shown in beats 3 and 4 only -->
+    <g class="a v1">
+      <rect class="bx s-am" x="660" y="276" width="100" height="34" rx="6"/><text class="bl f-am" x="710" y="297" text-anchor="middle">Review desk</text>
+      <rect class="bx s-ro" x="786" y="276" width="100" height="34" rx="6"/><text class="bl f-ro" x="836" y="297" text-anchor="middle">Fraud model</text>
+      <path class="e s-ro draw a draw-3b" pathLength="1" d="M 836 310 V 322 H 710 V 311"/><polygon class="f-ro a in-3c" points="710,310 705.5,318 714.5,318"/>
+      <path class="e s-am draw a draw-3b" pathLength="1" d="M 710 276 V 219 H 799"/><polygon class="f-am a in-3c" points="800,219 792,214.5 792,223.5"/>
+      <path class="e s-bl draw a draw-3c" pathLength="1" d="M 559 293 H 785"/><polygon class="f-bl a in-3c" points="786,293 778,288.5 778,297.5"/>
+    </g>
+    <!-- v2: the box moved out of the edge's path -->
+    <g class="a in-5">
+      <rect class="bx s-am" x="660" y="202" width="100" height="34" rx="6"/><text class="bl f-am" x="710" y="223" text-anchor="middle">Review desk</text>
+      <rect class="bx s-ro" x="660" y="276" width="100" height="34" rx="6"/><text class="bl f-ro" x="710" y="297" text-anchor="middle">Fraud model</text>
+    </g>
+    <path class="e s-bl draw a draw-5" pathLength="1" d="M 559 293 H 659"/><polygon class="f-bl a in-5b" points="660,293 652,288.5 652,297.5"/>
+    <path class="e s-ro draw a draw-5" pathLength="1" d="M 710 276 V 237"/><polygon class="f-ro a in-5b" points="710,236 705.5,244 714.5,244"/>
+    <text class="el f-ro a in-5b" x="717" y="260">flagged</text>
+    <path class="e s-am draw a draw-5" pathLength="1" d="M 760 219 H 799"/><polygon class="f-am a in-5b" points="800,219 792,214.5 792,223.5"/>
+
+    <!-- beat 4: it exports a PNG with the draw.io CLI and reads it -->
+    <g class="a in-4">
+      <rect class="term edge" x="312" y="354" width="288" height="76" rx="10"/>
+      <text class="tc" x="330" y="378"><tspan class="tc-a">$</tspan> drawio -x -f png -b 10 \</text>
+      <rect class="term type a type-4" x="340" y="364" width="248" height="20"/>
+      <text class="tc" x="358" y="398">-o cart-v1.png cart-v1.drawio</text>
+      <text class="tc tc-f" x="330" y="418"># never -e: the PNG stays readable</text>
+    </g>
+    <g class="a flag">
+      <rect class="flag-box" x="653" y="269" width="114" height="47" rx="6"/>
+      <text class="tag" x="720" y="262">edge crosses a box</text>
+    </g>
+
+    <!-- beat 5: v2 passes, v1 is kept, you pick the one to keep -->
+    <g class="a pop-5">
+      <rect class="card" x="616" y="354" width="296" height="76" rx="10"/>
+      <circle class="fail-ring" cx="638" cy="373" r="7"/>
+      <path class="fail-mark" d="M 635 370 l 6 6 M 641 370 l -6 6"/>
+      <text class="m-ink" x="654" y="377">cart-v1.png</text>
+      <text class="t" x="744" y="377">edge crosses a box</text>
+      <circle class="ok-ring" cx="638" cy="395" r="7"/>
+      <path class="ok-mark" d="M 634.5 395 l 2.5 2.5 l 5 -5.5"/>
+      <text class="m-ink" x="654" y="399">cart-v2.png</text>
+      <text class="t" x="744" y="399">checks pass</text>
+      <text class="t" x="632" y="421">You pick one; it becomes cart.drawio</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat, 17 px, keep each under about 80 characters -->
+  <text class="cap a cap-1" x="48" y="462">You ask for a <tspan class="k">draw.io</tspan> diagram and name the parts. It reads no code.</text>
+  <text class="cap a cap-2" x="48" y="462">It asks only what you left out, as multiple choice. Say <tspan class="k">defaults</tspan> to skip.</text>
+  <text class="cap a cap-3" x="48" y="462">It builds one swimlane at a time: 4 colors, a cylinder, orthogonal edges.</text>
+  <text class="cap a cap-4" x="48" y="462">It exports v1 with the draw.io CLI and reads the PNG: an edge hits a box.</text>
+  <text class="cap a cap-5" x="48" y="462">It moves boxes, not edges, and saves <tspan class="k">v2 beside v1</tspan> for you to pick.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Ask</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 Interview</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Build</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 Export</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Fix</text>
+  </g>
+</svg>

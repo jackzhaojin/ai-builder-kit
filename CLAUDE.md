@@ -25,7 +25,7 @@ A collection of skills, plugins, and hooks for AI coding agents, distributed thr
 | `.codex-plugin/plugin.json` | Codex's older manifest location, still read as a fallback. Keep `name`, `version` and `description` in sync with `plugin.json` (the check script enforces it) |
 | `CHANGELOG.md` | What changed in each release, one `## X.Y.Z - yyyy-mm-dd` section per bundle version (the check script requires one for the current version) |
 | `scripts/check-repo.mjs` | Convention checks `claude plugin validate` does not cover (README rows, marketplace entries, frontmatter, symlinks, version bumps, manifest sync, changelog section) |
-| `docs/` | Docs for people using or maintaining the kit, outside any skill: `marketplace-versioning.md` (and its animated `.html`, in Jack's design system v3) explains how each install path picks up a push. Not shipped to installs as a skill, and a change here needs no version bump |
+| `docs/` | Docs for people using or maintaining the kit, outside any skill. `docs/skills/<name>/` holds each skill's story: an animated `story.svg` that plays on GitHub and a `README.md` page, with the gallery (`docs/skills/README.md`, `index.html`) built by `docs/skills/_template/gallery.py`. `marketplace-versioning.md` (and its animated `.html`) explains how each install path picks up a push. Nothing here ships to installs as a skill, and a change here needs no version bump |
 | `.github/workflows/validate.yml` | CI: check-repo, the Claude Code validator and ShellCheck on every push to `main` and every PR |
 | `local-only/` | Local testing/scratch (gitignored) |
 | `local-ai-docs/` | Private AI prompt logs (gitignored) |
@@ -114,7 +114,7 @@ The scripts were split out of a real film's own scripts and proven against it: w
 
 1. Before changing an existing skill, decide what the change means for people who already use it (see "Versioning a change" below). Then edit it. Keep `SKILL.md` under 500 lines; move detail to `references/`.
 2. Validate: `node scripts/check-repo.mjs` (it also compares with the upstream branch and fails when `skills/` or `plugins/` changed without a version bump), `claude plugin validate skills --strict` and `claude plugin validate .claude-plugin/marketplace.json --strict`. Codex has no validator CLI; check-repo confirms the Codex and portable manifests agree. CI runs all of this plus ShellCheck.
-3. New skill: add a README.md row (alphabetical, with the Last Modified date) and a `.claude-plugin/marketplace.json` entry (copy an existing skill entry, no `version`). Changed skill: bump its Last Modified date, and if a hook plugin symlinks it, bump that plugin's `version`. Either way, bump the bundle version in the same push (see "Cutting a release").
+3. New skill: add a README.md row (alphabetical, with the Last Modified date) and a `.claude-plugin/marketplace.json` entry (copy an existing skill entry, no `version`). Changed skill: bump its Last Modified date, and if a hook plugin symlinks it, bump that plugin's `version`. Either way, bump the bundle version in the same push (see "Cutting a release"), and make sure the skill's story in `docs/skills/<name>/` still tells the truth: a new skill gets one (see `docs/skills/_template/README.md`), and a changed one gets its beats checked.
 4. Commit in Conventional Commits format with provenance footers (the `jack-git-commit` skill), then push it with its release tag. This repo is public, so read the diff first.
 5. Consumers get it on their next update (see "Keeping it up to date" in README.md). Jack's laptop: run the `update-skills` skill or `../jack-dev-server-configs/local/update-skills.sh`.
 
@@ -147,7 +147,7 @@ Every push that changes `skills/` or `plugins/` is a release. Several commits in
 - Edge cases go in situation → action tables, not prose
 - Safety rules in bold with "Never..." prefix
 - Skills that depend on other skills declare it in SKILL.md description and body (no formal dependency mechanism exists yet)
-- Adding a skill: create `skills/<name>/SKILL.md`, add a README.md table row (with Last Modified date), and add a marketplace entry to `.claude-plugin/marketplace.json` (copy an existing skill entry). The Codex bundle picks it up automatically.
+- Adding a skill: create `skills/<name>/SKILL.md`, add a README.md table row (with Last Modified date), add a marketplace entry to `.claude-plugin/marketplace.json` (copy an existing skill entry), and add its story in `docs/skills/<name>/` from the template, then run `uv run docs/skills/_template/gallery.py`. The Codex bundle picks it up automatically.
 - Do not add `version` to skill entries in `.claude-plugin/marketplace.json`: with no version, Claude Code uses the marketplace's latest commit SHA as the version, so every push to main is an update for skill plugins
 - Validate before committing: `node scripts/check-repo.mjs`, `claude plugin validate .claude-plugin/marketplace.json --strict` and `claude plugin validate skills --strict`
 - Share files with symlinks, never copies, and keep the Claude-side path canonical: `skills/<name>` is the real folder, hook plugins link to it, and `AGENTS.md` is a symlink to `CLAUDE.md`

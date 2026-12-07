@@ -1,0 +1,291 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">HLX Admin API Executor: admin calls, one at a time</title>
+  <desc id="story-desc">You ask for an AEM Edge Delivery admin change, such as adding a publisher to acme-site. The skill writes a GET, SET, GET plan into EXECUTION.md, runs one request at a time, shows a WHY, WHAT and HOW review and waits for your yes before the write, then verifies with a second GET and logs every request and response. The guarded plugin adds a Claude Code hook: GET requests run, and any curl write to the Admin API stops and asks you first.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary (reuse, extend, or replace) */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok { fill: var(--ok); } .fail { fill: var(--fail); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fail-ring { fill: var(--fail-soft); stroke: var(--fail); }
+    .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
+    .wire-ac { fill: none; stroke: var(--accent); stroke-width: 1.75; }
+    .term { fill: var(--code); } .term:not(.type) { stroke: var(--line); }
+    .tc { font: 400 12px var(--mono); fill: var(--code-ink); }
+    .tc-f { fill: var(--code-faint); } .tc-a { fill: var(--code-accent); } .tc-o { fill: var(--code-ok); } .tc-g { fill: var(--code-gold); }
+
+    /* ---------- this story: hlx-admin-api-executor */
+    .chip { fill: var(--raised); stroke: var(--line); }
+    .chip-w { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .cover { fill: var(--surface); }
+    .done { fill: var(--ok-soft); stroke: var(--ok); }
+    .done-mark { fill: none; stroke: var(--ok); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ok-t { font: 600 11px var(--mono); fill: var(--ok); }
+    .m-s { font: 400 11px var(--mono); fill: var(--faint); }
+    .m-c { font: 500 11px var(--mono); fill: var(--ink); }
+    .m-w { font: 600 11px var(--mono); fill: var(--accent); }
+    .t-s { font: 400 12px var(--sans); fill: var(--muted); }
+    .t-ink { font: 500 13px var(--sans); fill: var(--ink); }
+    .key { font: 600 11px var(--mono); letter-spacing: 0.06em; fill: var(--accent); }
+    .lbl-ac { font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--accent); }
+    .btn { fill: var(--surface); stroke: var(--line-strong); }
+    .btn-on { fill: var(--accent); stroke: var(--accent); }
+    .btn-t { font: 500 12px var(--sans); fill: var(--ink); }
+    .btn-t-on { font: 600 12px var(--sans); fill: var(--paper); }
+    .head { fill: var(--accent); }
+    .head-n { fill: var(--line-strong); }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100%
+       Six beats: use 2-16, 16-30, 30-44, 44-58, 58-72, 72-87 and write the keyframes the same way. */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    /* in-N: appears at the start of beat N and stays until the loop ends. in-Nb: the middle of beat N. */
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* draw-N: a path with pathLength="1" draws itself in during beat N.
+       Every keyframe that changes a property must state the others it animates (opacity here), or the
+       browser fades them across the whole loop from the base value. */
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    /* type-N: a cover rect (same fill as what is under the text) shrinks to the right, so text types in */
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    /* pop-N: a badge or stamp lands with a small overshoot */
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* captions: each shows only during its beat; the last one stays through the hold */
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    /* the rail: the line fills across the loop and each beat's dot lights up when its beat starts */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+<!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">Admin calls, <tspan class="title-em">one at a time</tspan></text>
+  <rect class="slug-box" x="722" y="34" width="190" height="26" rx="6"/>
+  <text class="slug" x="817" y="51" text-anchor="middle">hlx-admin-api-executor</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage: x 48 to 912, y 128 to 430 -->
+  <g>
+    <!-- beat 1: the ask, then the plan in EXECUTION.md -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="128" width="292" height="54" rx="10"/>
+      <text class="lbl" x="66" y="149">You ask</text>
+      <text class="h" x="66" y="172">Add a publisher to acme-site</text>
+    </g>
+    <g class="a in-1b">
+      <rect class="card" x="48" y="196" width="292" height="234" rx="10"/>
+      <text class="lbl" x="66" y="219">EXECUTION.md</text>
+      <text class="lbl" x="322" y="219" text-anchor="end">GET · SET · GET</text>
+      <line class="rule" x1="66" y1="230" x2="322" y2="230"/>
+      <!-- step 1 -->
+      <text class="m-s" x="66" y="256">1</text>
+      <rect class="chip" x="80" y="242" width="44" height="20" rx="4"/>
+      <text class="m-c" x="102" y="256" text-anchor="middle">GET</text>
+      <text class="m-ink" x="134" y="256">access/admin.json</text>
+      <rect class="chip" x="270" y="242" width="52" height="20" rx="4"/>
+      <text class="m-s" x="296" y="256" text-anchor="middle">TODO</text>
+      <text class="t-s" x="80" y="274">Capture the current roles</text>
+      <!-- step 2 -->
+      <text class="m-s" x="66" y="312">2</text>
+      <rect class="chip-w" x="80" y="298" width="44" height="20" rx="4"/>
+      <text class="m-w" x="102" y="312" text-anchor="middle">POST</text>
+      <text class="m-ink" x="134" y="312">access/admin.json</text>
+      <rect class="chip" x="270" y="298" width="52" height="20" rx="4"/>
+      <text class="m-s" x="296" y="312" text-anchor="middle">TODO</text>
+      <text class="t-s" x="80" y="330">Post the full merged config</text>
+      <!-- step 3 -->
+      <text class="m-s" x="66" y="368">3</text>
+      <rect class="chip" x="80" y="354" width="44" height="20" rx="4"/>
+      <text class="m-c" x="102" y="368" text-anchor="middle">GET</text>
+      <text class="m-ink" x="134" y="368">access/admin.json</text>
+      <rect class="chip" x="270" y="354" width="52" height="20" rx="4"/>
+      <text class="m-s" x="296" y="368" text-anchor="middle">TODO</text>
+      <text class="t-s" x="80" y="386">Check that the change stuck</text>
+    </g>
+
+    <!-- beat 2: one request, then it stops -->
+    <path class="wire draw a draw-2" pathLength="1" d="M 340 256 H 352 V 201 H 364"/>
+    <g class="a in-2">
+      <rect class="term" x="364" y="128" width="264" height="146" rx="10"/>
+      <text class="tc tc-f" x="382" y="152"># step 1 of 3, then stop</text>
+      <text class="tc" x="382" y="174">$ curl -s --request GET \</text>
+      <text class="tc" x="396" y="192">--url …/access/admin.json \</text>
+      <text class="tc" x="396" y="210">-o step-1.1-…-response.json</text>
+      <text class="tc tc-o" x="382" y="236">HTTP Status: 200</text>
+      <text class="tc tc-f" x="382" y="256">Saved. Waiting for you.</text>
+    </g>
+    <g class="a in-2b">
+      <rect class="cover" x="270" y="242" width="52" height="20" rx="4"/>
+      <rect class="done" x="270" y="242" width="52" height="20" rx="4"/>
+      <path class="done-mark" d="M 278 252 l 3 3 l 6 -6"/>
+      <text class="ok-t" x="292" y="256">200</text>
+      <text class="m-s" x="80" y="291">step-1.1-get-…-response.json</text>
+    </g>
+
+    <!-- beat 3: the write waits for a human yes -->
+    <path class="wire draw a draw-3" pathLength="1" d="M 628 201 H 648"/>
+    <g class="a in-3">
+      <rect class="card" x="648" y="128" width="264" height="146" rx="10"/>
+      <text class="lbl" x="666" y="150">Change review · step 2</text>
+      <text class="key" x="666" y="176">WHY</text>
+      <text class="t" x="716" y="176">A new publisher</text>
+      <text class="key" x="666" y="197">WHAT</text>
+      <text class="t" x="716" y="197">Adds one, keeps the rest</text>
+      <text class="key" x="666" y="218">HOW</text>
+      <text class="t" x="716" y="218">POST the payload file</text>
+      <rect class="btn" x="666" y="232" width="50" height="24" rx="6"/>
+      <text class="btn-t" x="691" y="248" text-anchor="middle">Yes</text>
+      <rect class="btn" x="724" y="232" width="44" height="24" rx="6"/>
+      <text class="btn-t" x="746" y="248" text-anchor="middle">No</text>
+      <rect class="btn" x="776" y="232" width="64" height="24" rx="6"/>
+      <text class="btn-t" x="808" y="248" text-anchor="middle">Modify</text>
+    </g>
+    <g class="a in-3b">
+      <rect class="btn-on" x="666" y="232" width="50" height="24" rx="6"/>
+      <text class="btn-t-on" x="691" y="248" text-anchor="middle">Yes</text>
+    </g>
+
+    <!-- beat 4: SET runs, GET verifies, the log fills in -->
+    <path class="wire-ac draw a draw-4" pathLength="1" d="M 691 274 V 284 H 352 V 312 H 340"/>
+    <g class="a in-4">
+      <rect class="cover" x="270" y="298" width="52" height="20" rx="4"/>
+      <rect class="done" x="270" y="298" width="52" height="20" rx="4"/>
+      <path class="done-mark" d="M 278 308 l 3 3 l 6 -6"/>
+      <text class="ok-t" x="292" y="312">200</text>
+      <text class="m-s" x="80" y="347">step-2.1 request, 2.2 response</text>
+    </g>
+    <g class="a in-4b">
+      <rect class="cover" x="270" y="354" width="52" height="20" rx="4"/>
+      <rect class="done" x="270" y="354" width="52" height="20" rx="4"/>
+      <path class="done-mark" d="M 278 364 l 3 3 l 6 -6"/>
+      <text class="ok-t" x="292" y="368">200</text>
+      <text class="m-s" x="80" y="403">step-3.1 matches step 2.1</text>
+    </g>
+
+    <!-- beat 5: the guarded plugin's hook -->
+    <g class="a in-5">
+      <rect class="card" x="364" y="294" width="548" height="136" rx="10"/>
+      <text class="lbl" x="382" y="316">Guarded plugin · Claude Code only</text>
+      <text class="lbl-ac" x="894" y="316" text-anchor="end">PreToolUse hook</text>
+      <rect class="term" x="382" y="328" width="232" height="26" rx="6"/>
+      <text class="tc" x="394" y="345">curl -X GET …/admin.json</text>
+      <path class="wire" d="M 614 341 H 650"/>
+      <text class="t-s" x="658" y="345">Runs, no prompt</text>
+      <rect class="term" x="382" y="370" width="232" height="26" rx="6"/>
+      <text class="tc" x="394" y="387">curl -X POST …/admin.json</text>
+      <path class="wire-ac" d="M 614 383 H 646"/>
+      <path class="head" d="M 652 383 l -7 -4.5 v 9 z"/>
+    </g>
+    <g class="a pop-5">
+      <rect class="card-accent" x="658" y="356" width="236" height="58" rx="6"/>
+      <text class="lbl-ac" x="672" y="377">HLX Admin API Guard</text>
+      <text class="t-ink" x="672" y="400">POST to admin.hlx.page. Approve?</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat -->
+  <text class="cap a cap-1" x="48" y="462">You name the goal. It writes the plan into <tspan class="k">EXECUTION.md</tspan> before any call.</text>
+  <text class="cap a cap-2" x="48" y="462">It runs <tspan class="k">one request</tspan>, saves the response, and stops for you.</text>
+  <text class="cap a cap-3" x="48" y="462">Every write waits for <tspan class="k">your yes</tspan>, with the WHY, WHAT and HOW in view.</text>
+  <text class="cap a cap-4" x="48" y="462">Then a GET proves it stuck, and <tspan class="k">every request and response</tspan> is logged.</text>
+  <text class="cap a cap-5" x="48" y="462">The guarded plugin adds a hook that <tspan class="k">asks before any curl write</tspan> to the API.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Plan</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 One call</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Approve</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 Log</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Hook</text>
+  </g>
+</svg>

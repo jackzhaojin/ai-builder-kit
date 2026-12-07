@@ -1,0 +1,318 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">podcast-slides-video: slides cut to the narration</title>
+  <desc id="story-desc">Narrated audio and a slide deck go in. The skill renders the slides, transcribes the audio with a time on every word, and cuts each slide change about 0.3 seconds before the sentence that introduces it. You get a YouTube-ready MP4, a chapter list and the cue sheet behind every cut, and nothing is handed over until a validator passes every cut and the audio, with a contact sheet to look at.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ok-t { font: 600 11px var(--mono); letter-spacing: 0.08em; fill: var(--ok); }
+    /* this story: slides, waveform, transcript words, cue lines, playhead */
+    .sl { fill: var(--surface); stroke: var(--line-strong); vector-effect: non-scaling-stroke; }
+    .sl-ti { font: 600 15px var(--serif); fill: var(--ink); }
+    .sl-h { font: 600 13px var(--serif); fill: var(--ink); }
+    .sl-sm { font: 500 8px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; fill: var(--faint); }
+    .sl-ac { fill: var(--accent); }
+    .sl-bar { fill: var(--line-strong); }
+    .sl-box { fill: var(--accent-soft); stroke: var(--accent-line); vector-effect: non-scaling-stroke; }
+    .sl-num { font: 600 18px var(--serif); fill: var(--accent); }
+    .chip { fill: var(--raised); stroke: var(--line); }
+    .wave { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
+    .wave-ac { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+    .wt { font: 400 10px var(--mono); fill: var(--faint); }
+    .w { font: 500 11px var(--mono); fill: var(--ink); }
+    .hl { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .cue { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+    .cover { fill: var(--surface); }
+    .ph-line { stroke: var(--ink); stroke-width: 1.5; } .ph-head { fill: var(--ink); }
+    .pbar { stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; }
+    .pfill { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+    .tick { stroke: var(--ink); stroke-width: 1.25; }
+    .hide-still { opacity: 0; }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100% */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-2 { animation-name: type-2; animation-timing-function: linear; }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-2 { 0%, 21% { transform: scaleX(1); } 32%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* this story: rendered slides wait in a stack (beat 2), then each flies to its cue (beat 3) */
+    .th-2 { animation-name: th-2; } .th-3 { animation-name: th-3; } .th-4 { animation-name: th-4; }
+    @keyframes th-2 { 0%, 19% { opacity: 0; transform: translate(-78px, 7px); } 22%, 38% { opacity: 1; transform: translate(-78px, -3px); } 42%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes th-3 { 0%, 19% { opacity: 0; transform: translate(-233px, 4px); } 22%, 40% { opacity: 1; transform: translate(-233px, -6px); } 44%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes th-4 { 0%, 19% { opacity: 0; transform: translate(-394px, 1px); } 22%, 42% { opacity: 1; transform: translate(-394px, -9px); } 46%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* the playhead sweeps the timeline in beat 4 (54-70%, linear), and the player shows the slide under it */
+    .ph { animation-name: ph; animation-timing-function: linear; }
+    @keyframes ph { 0%, 53% { opacity: 0; transform: translateX(-508px); } 54% { opacity: 1; transform: translateX(-508px); } 70%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+    .pfill { transform-box: fill-box; transform-origin: 0 50%; animation-name: pfill; animation-timing-function: linear; }
+    @keyframes pfill { 0%, 54% { transform: scaleX(0); opacity: 1; } 70%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    .p1 { animation-name: p1; animation-timing-function: linear; } .p2 { animation-name: p2; animation-timing-function: linear; }
+    .p3 { animation-name: p3; animation-timing-function: linear; } .p4 { animation-name: p4; animation-timing-function: linear; }
+    @keyframes p1 { 0%, 56.3% { opacity: 1; } 56.9%, 100% { opacity: 0; } }
+    @keyframes p2 { 0%, 56.3% { opacity: 0; } 56.9%, 61.3% { opacity: 1; } 61.9%, 100% { opacity: 0; } }
+    @keyframes p3 { 0%, 61.3% { opacity: 0; } 61.9%, 66.5% { opacity: 1; } 67.1%, 100% { opacity: 0; } }
+    @keyframes p4 { 0%, 66.5% { opacity: 0; } 67.1%, 96% { opacity: 1; } 100% { opacity: 0; } }
+    /* checks land one after another in beat 5 */
+    .in-5c { animation-name: in-5c; } .in-5d { animation-name: in-5d; } .in-5e { animation-name: in-5e; }
+    @keyframes in-5c { 0%, 72% { opacity: 0; transform: translateX(-6px); } 74%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5d { 0%, 73.5% { opacity: 0; transform: translateX(-6px); } 75.5%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5e { 0%, 75% { opacity: 0; transform: translateX(-6px); } 77%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+  <defs>
+    <!-- the four made-up slides of the example deck, drawn once and used at every size -->
+    <symbol id="s1" viewBox="0 0 160 90">
+      <rect class="sl" x="0.5" y="0.5" width="159" height="89" rx="4"/>
+      <text class="sl-ti" x="80" y="44" text-anchor="middle">Faster checkout</text>
+      <rect class="sl-ac" x="64" y="53" width="32" height="3" rx="1.5"/>
+      <text class="sl-sm" x="80" y="70" text-anchor="middle">acme-site talk</text>
+    </symbol>
+    <symbol id="s2" viewBox="0 0 160 90">
+      <rect class="sl" x="0.5" y="0.5" width="159" height="89" rx="4"/>
+      <text class="sl-h" x="12" y="22">The problem</text>
+      <rect class="sl-bar" x="12" y="34" width="112" height="9" rx="2"/>
+      <rect class="sl-bar" x="12" y="50" width="84" height="9" rx="2"/>
+      <rect class="sl-ac" x="12" y="66" width="44" height="9" rx="2"/>
+    </symbol>
+    <symbol id="s3" viewBox="0 0 160 90">
+      <rect class="sl" x="0.5" y="0.5" width="159" height="89" rx="4"/>
+      <text class="sl-h" x="12" y="22">Three fixes</text>
+      <rect class="sl-box" x="12" y="32" width="40" height="46" rx="3"/>
+      <rect class="sl-box" x="60" y="32" width="40" height="46" rx="3"/>
+      <rect class="sl-box" x="108" y="32" width="40" height="46" rx="3"/>
+      <text class="sl-num" x="32" y="61" text-anchor="middle">1</text>
+      <text class="sl-num" x="80" y="61" text-anchor="middle">2</text>
+      <text class="sl-num" x="128" y="61" text-anchor="middle">3</text>
+    </symbol>
+    <symbol id="s4" viewBox="0 0 160 90">
+      <rect class="sl" x="0.5" y="0.5" width="159" height="89" rx="4"/>
+      <text class="sl-h" x="12" y="22">Start here</text>
+      <rect class="sl-box" x="12" y="32" width="136" height="46" rx="3"/>
+      <text class="sl-num" x="32" y="62" text-anchor="middle">2</text>
+      <rect class="sl-bar" x="52" y="45" width="80" height="6" rx="2"/>
+      <rect class="sl-bar" x="52" y="59" width="56" height="6" rx="2"/>
+    </symbol>
+  </defs>
+
+  <!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">Slides cut to the <tspan class="title-em">narration</tspan></text>
+  <rect class="slug-box" x="728" y="34" width="184" height="26" rx="6"/>
+  <text class="slug" x="820" y="51" text-anchor="middle">podcast-slides-video</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage -->
+  <g>
+    <!-- beat 1: the ask, with the two inputs -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="124" width="240" height="168" rx="10"/>
+      <text class="lbl" x="66" y="148">You say</text>
+      <text class="h" x="66" y="174">"put my slides to</text>
+      <text class="h" x="66" y="194">this audio"</text>
+    </g>
+    <g class="a in-1b">
+      <rect class="chip" x="62" y="210" width="212" height="32" rx="6"/>
+      <path class="wave-ac" d="M74 223v6M77 220v12M80 217v18M83 221v10M86 216v20M89 219v14M92 222v8M95 218v16M98 220v12M101 223v6M104 221v10"/>
+      <text class="m-ink" x="116" y="230">overview.m4a</text>
+      <text class="m" x="262" y="230" text-anchor="end">6:40</text>
+      <rect class="chip" x="62" y="250" width="212" height="32" rx="6"/>
+      <rect class="sl" x="80" y="255" width="26" height="15" rx="2"/>
+      <rect class="sl" x="77" y="258" width="26" height="15" rx="2"/>
+      <use href="#s1" xlink:href="#s1" x="74" y="261" width="26" height="15"/>
+      <text class="m-ink" x="116" y="270">deck.pdf</text>
+      <text class="m" x="262" y="270" text-anchor="end">4 slides</text>
+    </g>
+
+    <!-- beat 2: the timeline, with the waveform and the transcript wiping in -->
+    <g class="a in-2">
+      <rect class="card" x="308" y="124" width="604" height="168" rx="10"/>
+      <text class="lbl" x="324" y="146">Timeline</text>
+      <text class="lbl" x="324" y="180">Slides</text>
+      <text class="lbl" x="324" y="220">Audio</text>
+      <text class="lbl" x="324" y="266">Words</text>
+    </g>
+    <g class="a in-3b">
+      <text class="m" x="882" y="146" text-anchor="end">slide-timeline.json</text>
+      <rect class="hl" x="388" y="258" width="76" height="17" rx="3"/>
+      <rect class="hl" x="470" y="258" width="127" height="17" rx="3"/>
+      <rect class="hl" x="629" y="258" width="120" height="17" rx="3"/>
+      <rect class="hl" x="794" y="258" width="74" height="17" rx="3"/>
+    </g>
+    <g class="a in-2">
+      <path class="wave" d="M390 212v8M394 210v12M398 207v18M402 207v18M406 205v22M410 206v20M414 208v16M418 208v16M422 211v10M426 211v10M430 209v14M434 208v16M438 206v20M442 204v24M446 207v18M450 208v16M454 209v14M458 212v8M462 215v2M466 215v2M470 204v24M474 207v18M478 204v24M482 207v18M486 209v14M490 211v10M494 211v10M498 208v16M502 207v18M506 205v22M510 205v22M514 206v20M518 207v18M522 210v12M526 212v8M530 210v12M534 207v18M538 206v20M542 206v20M546 205v22M550 207v18M554 209v14M558 211v10M562 210v12M566 209v14M570 206v20M574 205v22M578 204v24M582 205v22M586 208v16M590 209v14M594 212v8M598 209v14M602 206v20M606 207v18M610 205v22M614 207v18M618 206v20M622 215v2M626 215v2M630 210v12M634 209v14M638 206v20M642 205v22M646 205v22M650 206v20M654 207v18M658 209v14M662 212v8M666 209v14M670 208v16M674 205v22M678 204v24M682 203v26M686 206v20M690 209v14M694 211v10M698 210v12M702 209v14M706 206v20M710 207v18M714 207v18M718 207v18M722 207v18M726 210v12M730 212v8M734 209v14M738 206v20M742 207v18M746 205v22M750 205v22M754 205v22M758 208v16M762 211v10M766 211v10M770 208v16M774 207v18M778 204v24M782 203v26M786 215v2M790 215v2M794 210v12M798 212v8M802 209v14M806 207v18M810 207v18M814 207v18M818 206v20M822 207v18M826 208v16M830 211v10M834 210v12M838 208v16M842 206v20M846 205v22M850 207v18M854 204v24M858 207v18M862 209v14M866 212v8M870 209v14M874 207v18M878 207v18M882 204v24M886 207v18M890 208v16M894 209v14"/>
+      <text class="wt" x="392" y="252">00:00.0</text><text class="w" x="392" y="270">hosts open</text>
+      <text class="wt" x="474" y="252">01:05.3</text><text class="w" x="474" y="270">here's the problem</text>
+      <text class="wt" x="633" y="252">03:10.6</text><text class="w" x="633" y="270">he lays out three</text>
+      <text class="wt" x="798" y="252">05:20.2</text><text class="w" x="798" y="270">start here</text>
+      <rect class="cover a type type-2" x="386" y="200" width="514" height="80"/>
+    </g>
+
+    <!-- beat 3: a cue line on each anchor sentence, and the slides fly to them -->
+    <path class="cue draw a draw-3" pathLength="1" d="M388.75 150 V278"/>
+    <path class="cue draw a draw-3" pathLength="1" d="M470 150 V278"/>
+    <path class="cue draw a draw-3" pathLength="1" d="M629 150 V278"/>
+    <path class="cue draw a draw-3" pathLength="1" d="M794 150 V278"/>
+    <g class="a in-2"><use href="#s1" xlink:href="#s1" x="388" y="154" width="72" height="40.5"/></g>
+    <g class="a th-2"><use href="#s2" xlink:href="#s2" x="470" y="154" width="72" height="40.5"/></g>
+    <g class="a th-3"><use href="#s3" xlink:href="#s3" x="629" y="154" width="72" height="40.5"/></g>
+    <g class="a th-4"><use href="#s4" xlink:href="#s4" x="794" y="154" width="72" height="40.5"/></g>
+
+    <!-- beat 4: the render; the playhead sweeps the timeline and the player shows the slide under it -->
+    <g class="a ph">
+      <line class="ph-line" x1="898" y1="152" x2="898" y2="280"/>
+      <path class="ph-head" d="M892 146 h12 l-6 7 z"/>
+    </g>
+    <g class="a in-4">
+      <rect class="card-accent" x="48" y="306" width="512" height="126" rx="10"/>
+      <g class="a p1 hide-still"><use href="#s1" xlink:href="#s1" x="66" y="320" width="160" height="90"/></g>
+      <g class="a p2 hide-still"><use href="#s2" xlink:href="#s2" x="66" y="320" width="160" height="90"/></g>
+      <g class="a p3 hide-still"><use href="#s3" xlink:href="#s3" x="66" y="320" width="160" height="90"/></g>
+      <g class="a p4"><use href="#s4" xlink:href="#s4" x="66" y="320" width="160" height="90"/></g>
+      <line class="pbar" x1="68" y1="420" x2="224" y2="420"/>
+      <line class="pfill a" x1="68" y1="420" x2="224" y2="420"/>
+      <line class="tick" x1="92" y1="416" x2="92" y2="424"/>
+      <line class="tick" x1="142" y1="416" x2="142" y2="424"/>
+      <line class="tick" x1="194" y1="416" x2="194" y2="424"/>
+      <text class="m-ink" x="246" y="334">talk-v2026-12-06-v1.mp4</text>
+    </g>
+    <g class="a in-4b">
+      <text class="lbl" x="246" y="358">YouTube chapters</text>
+      <text class="m" x="246" y="380"><tspan class="ac">0:00</tspan> Cold open</text>
+      <text class="m" x="246" y="400"><tspan class="ac">1:05</tspan> The problem</text>
+      <text class="m" x="398" y="380"><tspan class="ac">3:10</tspan> Three fixes</text>
+      <text class="m" x="398" y="400"><tspan class="ac">5:20</tspan> Start here</text>
+      <text class="t" x="246" y="422">and the cue sheet that explains every cut</text>
+    </g>
+
+    <!-- beat 5: the validator and the contact sheet -->
+    <g class="a in-5">
+      <rect class="card" x="576" y="306" width="336" height="126" rx="10"/>
+      <rect class="card-raised" x="592" y="320" width="140" height="86" rx="6"/>
+      <use href="#s1" xlink:href="#s1" x="598" y="326" width="60" height="33.75"/>
+      <use href="#s2" xlink:href="#s2" x="666" y="326" width="60" height="33.75"/>
+      <use href="#s3" xlink:href="#s3" x="598" y="366" width="60" height="33.75"/>
+      <use href="#s4" xlink:href="#s4" x="666" y="366" width="60" height="33.75"/>
+      <text class="lbl" x="592" y="424">Contact sheet</text>
+    </g>
+    <g class="a in-5c"><circle class="ok-ring" cx="755" cy="333" r="7"/><path class="ok-mark" d="M751.5 333 l2.5 2.5 l4.5 -5"/><text class="t" x="768" y="338">right slide at each cut</text></g>
+    <g class="a in-5d"><circle class="ok-ring" cx="755" cy="357" r="7"/><path class="ok-mark" d="M751.5 357 l2.5 2.5 l4.5 -5"/><text class="t" x="768" y="362">audio same as source</text></g>
+    <g class="a in-5e"><circle class="ok-ring" cx="755" cy="381" r="7"/><path class="ok-mark" d="M751.5 381 l2.5 2.5 l4.5 -5"/><text class="t" x="768" y="386">anchors heard again</text></g>
+    <g class="a pop-5">
+      <rect class="ok-ring" x="748" y="400" width="148" height="22" rx="6"/>
+      <text class="ok-t" x="822" y="415" text-anchor="middle">ALL CHECKS PASSED</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat -->
+  <text class="cap a cap-1" x="48" y="462">You say <tspan class="k">"put my slides to this audio"</tspan> and hand over the recording and deck.</text>
+  <text class="cap a cap-2" x="48" y="462">It renders each slide and transcribes the audio, with a time on every word.</text>
+  <text class="cap a cap-3" x="48" y="462">Each slide comes in about <tspan class="k">0.3 s before</tspan> the sentence that introduces it.</text>
+  <text class="cap a cap-4" x="48" y="462">You get the MP4, its YouTube chapters, and the cue sheet behind every cut.</text>
+  <text class="cap a cap-5" x="48" y="462">It must pass every check; a wrong cut is fixed in the cue sheet, not the video.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Ask</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 Transcribe</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Cue</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 Render</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Check</text>
+  </g>
+</svg>

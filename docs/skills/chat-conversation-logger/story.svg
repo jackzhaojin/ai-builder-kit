@@ -1,0 +1,270 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
+  <title id="story-title">chat-conversation-logger: a Claude.ai chat turned into a downloadable markdown log</title>
+  <desc id="story-desc">In a Claude.ai chat you type /log, and it runs only then. With no history file to read, it walks the chat from the first turn, copies each of your prompts verbatim with typos kept and attachments noted, shrinks each of Claude's replies to a Response, Action and Tools line, and hands you a dated chat-prompt-log markdown file with frontmatter to download. Pasted secrets come out redacted, and the /log request itself is left out.</desc>
+  <style><![CDATA[
+    /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
+       Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
+       The base styles ARE the final frame: with reduced motion on, every animation is switched off
+       and the finished picture shows. Animations only start elements from hidden. */
+    .abk {
+      --paper: #f6f4f0; --surface: #ffffff; --raised: #f1eee9;
+      --ink: #1a1917; --muted: #4a4744; --faint: #6f6b66;
+      --line: rgba(20, 18, 15, 0.12); --line-strong: rgba(20, 18, 15, 0.48);
+      --accent: #5b4bc4; --accent-soft: rgba(91, 75, 196, 0.10); --accent-line: rgba(91, 75, 196, 0.35);
+      --ok: #1f6e52; --ok-soft: rgba(31, 110, 82, 0.10); --fail: #c2433d; --fail-soft: rgba(194, 67, 61, 0.10);
+      --cyan: #1d6b7a; --amber: #8a5a00; --rose: #a63658; --blue: #2f6bb3;
+      --code: #1a1a19; --code-ink: #e8e5e3; --code-faint: #94908c; --code-accent: #c0b3ff; --code-ok: #9fe0c0; --code-gold: #f0cf8e;
+      --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --sans: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      .abk {
+        --paper: #131313; --surface: #1a1a19; --raised: #201f1f;
+        --ink: #e8e5e3; --muted: #b2afac; --faint: #94908c;
+        --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.36);
+        --accent: #c0b3ff; --accent-soft: rgba(192, 179, 255, 0.12); --accent-line: rgba(192, 179, 255, 0.40);
+        --ok: #9fe0c0; --ok-soft: rgba(159, 224, 192, 0.12); --fail: #ff9d9d; --fail-soft: rgba(255, 157, 157, 0.12);
+        --cyan: #8fd8e8; --amber: #ffc46b; --rose: #e8a9b8; --blue: #9db8e8;
+        --code: #0e0e0e;
+      }
+    }
+
+    /* ---------- frame, header, caption, rail (keep these the same in every story) */
+    .bg { fill: var(--paper); stroke: var(--line); }
+    .kicker { font: 500 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; fill: var(--faint); }
+    .title { font: 600 30px var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+    .title-em { font-style: italic; fill: var(--accent); }
+    .slug-box { fill: var(--surface); stroke: var(--line); }
+    .slug { font: 500 12px var(--mono); fill: var(--ink); }
+    .rule { stroke: var(--line); }
+    .cap { font: 400 17px var(--sans); fill: var(--muted); opacity: 0; }
+    .cap tspan.k { fill: var(--ink); font-weight: 600; }
+    .rail { stroke: var(--line-strong); stroke-width: 1; }
+    .rail-fill { stroke: var(--accent); stroke-width: 2; }
+    .dot { fill: var(--surface); stroke: var(--line-strong); }
+    .dot-on { fill: var(--accent); }
+    .step { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+
+    /* ---------- stage vocabulary (reuse, extend, or replace) */
+    .card { fill: var(--surface); stroke: var(--line); }
+    .card-raised { fill: var(--raised); stroke: var(--line); }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent-line); }
+    .h { font: 600 15px var(--sans); fill: var(--ink); }
+    .t { font: 400 13px var(--sans); fill: var(--muted); }
+    .m { font: 400 12px var(--mono); fill: var(--muted); }
+    .m-ink { font: 500 12px var(--mono); fill: var(--ink); }
+    .lbl { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .ac { fill: var(--accent); }
+    .ok { fill: var(--ok); } .fail { fill: var(--fail); }
+    .ok-ring { fill: var(--ok-soft); stroke: var(--ok); } .ok-mark { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .fail-ring { fill: var(--fail-soft); stroke: var(--fail); }
+    .wire { fill: none; stroke: var(--line-strong); stroke-width: 1.25; }
+    .wire-ac { fill: none; stroke: var(--accent); stroke-width: 1.75; }
+    .term { fill: var(--code); } .term:not(.type) { stroke: var(--line); }
+    .tc { font: 400 12px var(--mono); fill: var(--code-ink); }
+    .tc-f { fill: var(--code-faint); } .tc-a { fill: var(--code-accent); } .tc-o { fill: var(--code-ok); } .tc-g { fill: var(--code-gold); }
+
+    /* ---------- chat-conversation-logger stage */
+    .ti { fill: var(--ink); } .tf { fill: var(--faint); } .ta { fill: var(--accent); }
+    .m-f { font: 400 12px var(--mono); fill: var(--faint); }
+    .m-sm { font: 400 11px var(--mono); fill: var(--ink); }
+    .m-sm-f { font: 400 11px var(--mono); fill: var(--faint); }
+    .chip-t { font: 400 10px var(--mono); fill: var(--muted); }
+    .tag { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--accent); }
+    .tag-f { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; fill: var(--faint); }
+    .bubble { fill: var(--raised); stroke: var(--line); }
+    .chip { fill: var(--surface); stroke: var(--line-strong); }
+    .chip-on { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+    .bar { fill: var(--faint); opacity: 0.32; }
+    .input { fill: var(--paper); stroke: var(--line-strong); }
+    .cover-in { fill: var(--paper); }
+    .inp { font: 500 13px var(--mono); fill: var(--ink); }
+    .send-ar, .btn-ar { fill: none; stroke: var(--paper); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .badge-t { font: 700 10px var(--mono); fill: var(--paper); }
+    .qbar { fill: var(--accent); }
+    .doc { fill: var(--surface); stroke: var(--line-strong); stroke-linejoin: round; }
+    .doc-line { stroke: var(--line-strong); stroke-width: 1.25; stroke-linecap: round; }
+    .btn-t { font: 600 13px var(--sans); fill: var(--paper); }
+    .strike { stroke: var(--faint); stroke-width: 1.25; }
+
+    /* ---------- timing: one 18 s loop, five beats
+       beat 1: 2-19%   beat 2: 19-36%   beat 3: 36-53%   beat 4: 53-70%   beat 5: 70-87%
+       hold:  87-96%   fade out and restart: 96-100%
+       Six beats: use 2-16, 16-30, 30-44, 44-58, 58-72, 72-87 and write the keyframes the same way. */
+    .a { transform-box: fill-box; transform-origin: 50% 50%; animation-duration: 18s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+    /* in-N: appears at the start of beat N and stays until the loop ends. in-Nb: the middle of beat N. */
+    .in-1 { animation-name: in-1; } .in-1b { animation-name: in-1b; }
+    .in-2 { animation-name: in-2; } .in-2b { animation-name: in-2b; }
+    .in-3 { animation-name: in-3; } .in-3b { animation-name: in-3b; }
+    .in-4 { animation-name: in-4; } .in-4b { animation-name: in-4b; }
+    .in-5 { animation-name: in-5; } .in-5b { animation-name: in-5b; }
+    @keyframes in-1  { 0%, 2%  { opacity: 0; transform: translateY(10px); } 5%, 96%  { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-1b { 0%, 10% { opacity: 0; transform: translateY(10px); } 13%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2  { 0%, 19% { opacity: 0; transform: translateY(10px); } 22%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-2b { 0%, 27% { opacity: 0; transform: translateY(10px); } 30%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3  { 0%, 36% { opacity: 0; transform: translateY(10px); } 39%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-3b { 0%, 44% { opacity: 0; transform: translateY(10px); } 47%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4  { 0%, 53% { opacity: 0; transform: translateY(10px); } 56%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-4b { 0%, 61% { opacity: 0; transform: translateY(10px); } 64%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5  { 0%, 70% { opacity: 0; transform: translateY(10px); } 73%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    @keyframes in-5b { 0%, 78% { opacity: 0; transform: translateY(10px); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* draw-N: a path with pathLength="1" draws itself in during beat N.
+       Every keyframe that changes a property must state the others it animates (opacity here), or the
+       browser fades them across the whole loop from the base value. */
+    .draw { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+    .draw-2 { animation-name: draw-2; } .draw-3 { animation-name: draw-3; } .draw-4 { animation-name: draw-4; } .draw-5 { animation-name: draw-5; }
+    @keyframes draw-2 { 0%, 20% { stroke-dashoffset: 1; opacity: 1; } 26%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-3 { 0%, 37% { stroke-dashoffset: 1; opacity: 1; } 43%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-4 { 0%, 54% { stroke-dashoffset: 1; opacity: 1; } 60%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes draw-5 { 0%, 71% { stroke-dashoffset: 1; opacity: 1; } 77%, 96% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    /* type-N: a cover rect (same fill as what is under the text) shrinks to the right, so text types in */
+    .type { transform-box: fill-box; transform-origin: 100% 50%; transform: scaleX(0); }
+    .type-1 { animation-name: type-1; animation-timing-function: steps(24, end); }
+    .type-3 { animation-name: type-3; animation-timing-function: steps(24, end); }
+    @keyframes type-1 { 0%, 4% { transform: scaleX(1); } 12%, 100% { transform: scaleX(0); } }
+    @keyframes type-3 { 0%, 38% { transform: scaleX(1); } 46%, 100% { transform: scaleX(0); } }
+    /* pop-N: a badge or stamp lands with a small overshoot */
+    .pop-5 { animation-name: pop-5; }
+    @keyframes pop-5 { 0%, 76% { opacity: 0; transform: scale(0.6); } 79% { opacity: 1; transform: scale(1.08); } 81%, 96% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+    /* captions: each shows only during its beat; the last one stays through the hold */
+    .cap-1 { animation-name: cap-1; } .cap-2 { animation-name: cap-2; } .cap-3 { animation-name: cap-3; } .cap-4 { animation-name: cap-4; } .cap-5 { animation-name: cap-5; }
+    @keyframes cap-1 { 0%, 2%  { opacity: 0; } 4%, 17%  { opacity: 1; } 19%, 100% { opacity: 0; } }
+    @keyframes cap-2 { 0%, 19% { opacity: 0; } 21%, 34% { opacity: 1; } 36%, 100% { opacity: 0; } }
+    @keyframes cap-3 { 0%, 36% { opacity: 0; } 38%, 51% { opacity: 1; } 53%, 100% { opacity: 0; } }
+    @keyframes cap-4 { 0%, 53% { opacity: 0; } 55%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+    @keyframes cap-5 { 0%, 70% { opacity: 0; } 72%, 95% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .cap-5 { opacity: 1; } /* the still frame (reduced motion) shows the last caption */
+    /* the rail: the line fills across the loop and each beat's dot lights up when its beat starts */
+    .rail-fill { transform-box: fill-box; transform-origin: 0 50%; animation-name: rail; animation-timing-function: linear; }
+    @keyframes rail { 0%, 2% { transform: scaleX(0); opacity: 1; } 87%, 96% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .abk .a { animation: none !important; } }
+  ]]></style>
+
+  <!-- frame -->
+  <rect class="bg" x="0.5" y="0.5" width="959" height="539" rx="14"/>
+  <text class="kicker" x="48" y="50">AI Builder Kit · skill story</text>
+  <text class="title" x="48" y="88">Your chat, <tspan class="title-em">as a markdown log</tspan></text>
+  <rect class="slug-box" x="708" y="34" width="204" height="26" rx="6"/>
+  <text class="slug" x="810" y="51" text-anchor="middle">chat-conversation-logger</text>
+  <line class="rule" x1="48" y1="110" x2="912" y2="110"/>
+
+  <!-- stage: x 48 to 912, y 128 to 430 -->
+  <g>
+    <!-- beat 1: a Claude.ai chat, and you type /log -->
+    <g class="a in-1">
+      <rect class="card" x="48" y="136" width="304" height="290" rx="10"/>
+      <text class="lbl" x="66" y="158">Claude.ai chat</text>
+      <line class="rule" x1="49" y1="170" x2="351" y2="170"/>
+      <!-- turn 1: you, with a PDF -->
+      <rect class="bubble" x="128" y="182" width="208" height="52" rx="10"/>
+      <text class="t" x="142" y="201">pls chek the pricing tabel</text>
+      <rect class="chip" x="142" y="209" width="148" height="17" rx="4"/>
+      <path class="doc" d="M 148 212 h 6 l 3 3 v 8 h -9 z"/>
+      <text class="chip-t" x="163" y="221">pricing.pdf · 4 pages</text>
+      <!-- turn 1: Claude, with an MCP call -->
+      <rect class="bar" x="84" y="246" width="236" height="6" rx="3"/>
+      <rect class="bar" x="84" y="258" width="176" height="6" rx="3"/>
+      <rect class="chip" x="84" y="272" width="128" height="18" rx="4"/>
+      <text class="chip-t" x="91" y="285">mcp:drive:read_file</text>
+      <!-- turn 2: you -->
+      <rect class="bubble" x="186" y="302" width="150" height="28" rx="10"/>
+      <text class="t" x="200" y="321">ok make it a chart</text>
+      <!-- turn 2: Claude, with an artifact -->
+      <rect class="bar" x="84" y="342" width="200" height="6" rx="3"/>
+      <rect class="chip" x="84" y="354" width="140" height="18" rx="4"/>
+      <text class="chip-t" x="91" y="367">visualize:show_widget</text>
+      <!-- the input -->
+      <rect class="input" x="62" y="384" width="276" height="32" rx="8"/>
+      <text class="inp" x="78" y="405">/log</text>
+      <rect class="cover-in type a type-1" x="76" y="391" width="36" height="20"/>
+      <circle class="ac" cx="320" cy="400" r="10"/>
+      <path class="send-ar" d="M 320 405 V 395 M 316 399 L 320 395 L 324 399"/>
+    </g>
+
+    <!-- beat 2: it walks the chat itself, turn by turn -->
+    <path class="wire-ac draw a draw-2" pathLength="1" d="M 66 184 V 372"/>
+    <g class="a in-2b">
+      <circle class="ac" cx="66" cy="208" r="9"/>
+      <text class="badge-t" x="66" y="212" text-anchor="middle">1</text>
+      <circle class="ac" cx="66" cy="268" r="3.5"/>
+      <circle class="ac" cx="66" cy="316" r="9"/>
+      <text class="badge-t" x="66" y="320" text-anchor="middle">2</text>
+      <circle class="ac" cx="66" cy="356" r="3.5"/>
+      <rect class="chip-on" x="84" y="272" width="128" height="18" rx="4"/>
+      <rect class="chip-on" x="84" y="354" width="140" height="18" rx="4"/>
+      <rect class="chip-on" x="142" y="209" width="148" height="17" rx="4"/>
+    </g>
+
+    <!-- beat 3: your words verbatim, Claude's reply in three lines -->
+    <g class="a in-3">
+      <rect class="card" x="372" y="136" width="540" height="164" rx="10"/>
+      <text class="lbl" x="390" y="157">Writes the log, turn by turn</text>
+      <text class="m-ink" x="390" y="181">### Prompt 1: Pricing check vs PDF</text>
+      <text class="tag-f" x="894" y="181" text-anchor="end">numbered, not timed</text>
+      <text class="m" x="390" y="202">**Inputs**: text + 1 file (PDF, 4 pages)</text>
+    </g>
+    <g class="a in-3b">
+      <rect class="qbar" x="390" y="212" width="3" height="18" rx="1"/>
+      <text class="m-ink" x="400" y="225">&gt; pls chek the pricing tabel</text>
+      <text class="tag" x="894" y="225" text-anchor="end">verbatim, typos kept</text>
+      <text class="m" x="390" y="249">→ Response: Two prices differ from the PDF.</text>
+      <text class="m" x="390" y="268">→ Action: Listed both rows with the fix.</text>
+      <text class="m" x="390" y="287">→ Tools: mcp:drive:read_file</text>
+      <text class="tag-f" x="894" y="268" text-anchor="end">summarized</text>
+    </g>
+
+    <!-- beat 4: a dated markdown file to download -->
+    <g class="a in-4">
+      <rect class="card-accent" x="372" y="314" width="330" height="112" rx="10"/>
+      <path class="doc" d="M 390 330 h 18 l 8 8 v 28 h -26 z"/>
+      <path class="doc-line" d="M 395 346 h 14 M 395 352 h 16 M 395 358 h 10"/>
+      <text class="m-ink" x="428" y="344">chat-prompt-log-2026-05-17-</text>
+      <text class="m-ink" x="428" y="362">0-pricing-table-check.md</text>
+      <text class="m-f" x="390" y="394">platform: claude-ai</text>
+      <text class="m-f" x="390" y="412">prompt_count: 2</text>
+    </g>
+    <g class="a in-4b">
+      <rect class="ac" x="586" y="386" width="100" height="28" rx="6"/>
+      <path class="btn-ar" d="M 602 394 V 405 M 597 400 L 602 405 L 607 400 M 597 409 H 607"/>
+      <text class="btn-t" x="614" y="405">Download</text>
+    </g>
+
+    <!-- beat 5: secrets redacted, the /log itself left out -->
+    <g class="a in-5">
+      <rect class="card" x="718" y="314" width="194" height="112" rx="10"/>
+      <text class="lbl" x="736" y="336">Guardrails</text>
+      <text class="m-sm-f" x="736" y="360">&gt; key: 1234-5678-abcd</text>
+      <line class="strike" x1="734" y1="356" x2="878" y2="356"/>
+      <text class="m-sm" x="736" y="380">&gt; [REDACTED: API key]</text>
+    </g>
+    <g class="a in-5b">
+      <circle class="ok-ring" cx="744" cy="404" r="8"/>
+      <path class="ok-mark" d="M 740 404 l 3 3 l 5 -6"/>
+      <text class="t" x="760" y="408">/log is not logged</text>
+    </g>
+  </g>
+
+  <!-- caption: one line per beat -->
+  <text class="cap a cap-1" x="48" y="462">In a Claude.ai chat, type <tspan class="k">/log</tspan>. It never logs a chat on its own.</text>
+  <text class="cap a cap-2" x="48" y="462">No history file to read here: it walks the chat itself, from the first turn.</text>
+  <text class="cap a cap-3" x="48" y="462">Your words stay verbatim, typos too. Each reply shrinks to three lines.</text>
+  <text class="cap a cap-4" x="48" y="462">You get a dated markdown file to download, with frontmatter for a second brain.</text>
+  <text class="cap a cap-5" x="48" y="462">Pasted secrets come out redacted, and the /log request itself is left out.</text>
+
+  <!-- rail: five beats from x 60 to 900 -->
+  <line class="rail" x1="60" y1="496" x2="900" y2="496"/>
+  <line class="rail-fill a" x1="60" y1="496" x2="900" y2="496"/>
+  <g>
+    <circle class="dot" cx="60" cy="496" r="5"/><circle class="dot-on a in-1" cx="60" cy="496" r="5"/>
+    <circle class="dot" cx="270" cy="496" r="5"/><circle class="dot-on a in-2" cx="270" cy="496" r="5"/>
+    <circle class="dot" cx="480" cy="496" r="5"/><circle class="dot-on a in-3" cx="480" cy="496" r="5"/>
+    <circle class="dot" cx="690" cy="496" r="5"/><circle class="dot-on a in-4" cx="690" cy="496" r="5"/>
+    <circle class="dot" cx="900" cy="496" r="5"/><circle class="dot-on a in-5" cx="900" cy="496" r="5"/>
+    <text class="step" x="60" y="520" text-anchor="middle">01 Ask</text>
+    <text class="step" x="270" y="520" text-anchor="middle">02 Walk</text>
+    <text class="step" x="480" y="520" text-anchor="middle">03 Write</text>
+    <text class="step" x="690" y="520" text-anchor="middle">04 Download</text>
+    <text class="step" x="900" y="520" text-anchor="middle">05 Redact</text>
+  </g>
+</svg>

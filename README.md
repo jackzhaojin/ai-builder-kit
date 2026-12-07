@@ -34,6 +34,8 @@ One source of truth: every channel reads the same `skills/` folder, and the hook
 | [podcast-slides-video](skills/podcast-slides-video/) | 2026-10-25 | Build a YouTube-ready MP4 from narrated audio (a NotebookLM overview, a recorded talk) plus a slide deck (PDF or PPTX), with slide changes cut to the transcript. Produces the MP4, an auditable cue sheet, a validation contact sheet and a YouTube chapter list. **Requires**: ffmpeg/ffprobe, `uv` (MLX Whisper on Apple Silicon, validator dependencies), poppler, LibreOffice for PPTX input |
 | [project-story-video](skills/project-story-video/) | 2026-12-06 | Tell a software project's story as a short film (90 seconds to three and a half minutes, captions burned in) in the order why, what, demo, how: the problem, the solution in three sentences, the real thing from screen recordings, then how it was built and proved. One `film.json` drives config-free scripts for the voice and music mix, captions, footage cuts, the root page and a progress bar; a test gate and a deeper pass measure the finished file's sound and motion. A project keeps its own facts in a small skill that depends on this one. **Requires**: the HyperFrames CLI (Node 22+), ffmpeg/ffprobe, Python 3.9+ with numpy (or `uv`), an ElevenLabs API key for the voiceover |
 
+Every skill above also has a short motion graphic that tells what it does, playing right on GitHub: **[Skills in motion](docs/skills/)**.
+
 ## Available Plugins
 
 | Plugin | Last Modified | Description |
@@ -114,7 +116,7 @@ What changed is summed up per release in [CHANGELOG.md](CHANGELOG.md), and each 
 | `plugin.json` | The bundle's manifest in the portable [Agent Plugins](https://agent-plugins.org) format, which Codex reads first |
 | `.codex-plugin/plugin.json` | Codex's older manifest location, kept as a fallback |
 | `CHANGELOG.md` | What changed in each release |
-| `docs/` | How the kit works for the people using it, starting with [marketplace versioning](docs/marketplace-versioning.md) |
+| `docs/` | How the kit works for the people using it: [skills in motion](docs/skills/), one animated story per skill, and [marketplace versioning](docs/marketplace-versioning.md) |
 | `scripts/check-repo.mjs` | Convention checks that `claude plugin validate` does not cover |
 | `.github/workflows/validate.yml` | CI: the convention checks, the Claude Code validator and ShellCheck on every push and PR |
 

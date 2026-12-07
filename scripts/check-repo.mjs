@@ -245,6 +245,13 @@ for (const f of tracked.filter((f) => f.endsWith('.sh'))) {
   }
 }
 
+// --- every skill has a story in docs/skills/<name>/ (advisory) ----------------------------------
+for (const name of skillDirs) {
+  for (const f of ['story.svg', 'README.md'])
+    if (!existsSync(join(ROOT, 'docs', 'skills', name, f)))
+      warn(`docs/skills/${name}/${f}: missing; every skill gets a story (see docs/skills/_template/README.md)`);
+}
+
 // --- README dates (advisory) --------------------------------------------------------------------
 for (const name of skillDirs) {
   const row = readme.match(new RegExp(`\\[${name}\\]\\(skills/${name}/\\) \\| (\\d{4}-\\d{2}-\\d{2})`));
