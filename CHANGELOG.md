@@ -10,6 +10,17 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.4 - 2026-12-06
+
+### Fixed
+
+- `chat-conversation-logger`: `scripts/validate_log.py` rejected every log named the way the skill says to name it, because its filename check left out the `chat-prompt-log-` prefix. It now requires `chat-prompt-log-YYYY-MM-DD-{N}-{slug}.md`, as `SKILL.md` does, and the skill's README, its examples and the repo README name files the same way.
+
+### Repo
+
+- `docs/skills/`: every skill as a short motion graphic that plays on GitHub, each with a page of its beats, trigger phrases and install lines, plus a gallery (`docs/skills/README.md`, and `index.html` in Jack's design system).
+- `docs/marketplace-versioning.md` and its animated page explain how each install path picks up a push. Writing it showed that Claude Code takes the bundle's version from `plugin.json`, as Codex does; the docs now say so.
+
 ## 3.3.3 - 2026-12-06
 
 ### Added
