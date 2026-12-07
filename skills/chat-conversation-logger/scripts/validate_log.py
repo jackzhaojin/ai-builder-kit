@@ -3,7 +3,7 @@
 validate_log.py — Structural linter for chat-conversation-logger output.
 
 Checks a generated log file conforms to the format documented in SKILL.md:
-  - Filename matches YYYY-MM-DD-{N}-{slug}.md
+  - Filename matches chat-prompt-log-YYYY-MM-DD-{N}-{slug}.md
   - YAML frontmatter present, parseable, and contains required fields
   - frontmatter `stage` matches the {N} in the filename
   - prompt_count matches the actual number of "### Prompt N:" headers
@@ -36,7 +36,7 @@ FORBIDDEN_HEADERS = {
     "## accomplishments",
     "## summary of changes",
 }
-FILENAME_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d+)-([a-z0-9-]+)\.md$")
+FILENAME_PATTERN = re.compile(r"^chat-prompt-log-(\d{4}-\d{2}-\d{2})-(\d+)-([a-z0-9-]+)\.md$")
 PROMPT_HEADER = re.compile(r"^### Prompt (\d+):\s*(.+)$", re.MULTILINE)
 
 
@@ -63,7 +63,7 @@ def check_filename(path, errors, warnings):
     m = FILENAME_PATTERN.match(name)
     if not m:
         errors.append(
-            f"filename '{name}' does not match YYYY-MM-DD-{{N}}-{{slug}}.md pattern"
+            f"filename '{name}' does not match chat-prompt-log-YYYY-MM-DD-{{N}}-{{slug}}.md pattern"
         )
         return None
     return m  # groups: (date, stage, slug)

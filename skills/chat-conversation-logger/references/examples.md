@@ -6,7 +6,7 @@ Two end-to-end example logs, fictional but realistic. Both are complete files â€
 
 ## Example 1: Short, clean Q&A session
 
-**Filename:** `2026-04-15-0-pkce-vs-auth-code-flow-comparison.md`
+**Filename:** `chat-prompt-log-2026-04-15-0-pkce-vs-auth-code-flow-comparison.md`
 
 ```markdown
 ---
@@ -75,7 +75,7 @@ status: complete
 
 ## Example 2: Long, tool-heavy build session
 
-**Filename:** `2026-04-22-0-cea-priority-queue-dashboard-build.md`
+**Filename:** `chat-prompt-log-2026-04-22-0-cea-priority-queue-dashboard-build.md`
 
 ```markdown
 ---

@@ -19,7 +19,7 @@ In any Claude.ai chat where you want an archive of the work, send one of:
 - `convo log`
 - `archive this chat`
 
-Claude will produce a downloadable markdown file named `YYYY-MM-DD-{N}-{topic-slug}.md` (where `{N}` is a zero-based stage counter within the day — always present, so folder listings stay chronologically sorted) with full prompts, attachment metadata, and a structured per-turn record of what Claude did and which tools it used.
+Claude will produce a downloadable markdown file named `chat-prompt-log-YYYY-MM-DD-{N}-{topic-slug}.md` (where `{N}` is a zero-based stage counter within the day — always present, so folder listings stay chronologically sorted) with full prompts, attachment metadata, and a structured per-turn record of what Claude did and which tools it used.
 
 ## What's in the package
 
@@ -59,5 +59,5 @@ Exit code 0 means the log conforms to the format. Issues are printed to stderr. 
 | Per-turn detail | 1-line response + 1-line action | 1–2 lines each + new `→ Tools:` line |
 | Attachment handling | Rare in Claude Code | First-class — `**Inputs**:` line + 📎 markers |
 | Tool surface | Read/Write/Bash/WebSearch | Plus artifacts, image search, MCP, memory tools |
-| Output | New file per session, `YYYY-MM-DD-{N}-{slug}.md` | New file per session, `YYYY-MM-DD-{N}-{slug}.md` |
+| Output | New file per session, `prompt-log-YYYY-MM-DD-{N}-{slug}.md` | New file per session, `chat-prompt-log-YYYY-MM-DD-{N}-{slug}.md` |
 | Trigger | `disable-model-invocation: true` flag | Description-only (Claude.ai validator restricts frontmatter keys) |
