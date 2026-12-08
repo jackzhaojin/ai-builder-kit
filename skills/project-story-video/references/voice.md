@@ -5,13 +5,16 @@ the music's ducking are all cut to those times. Any voice that can give that wor
 This page is about choosing one, and about the request that comes sooner or later: "can it be in my
 own voice", "it should sound like me".
 
-Provider facts here were read on 2026-12-05 and move fast: read the provider's pages again before
-relying on one. What was measured is marked as measured, and what is a guess as a guess.
+Provider facts here were read on 2026-12-05 and 2026-12-07 and move fast: read the provider's pages
+again before relying on one. What was measured is marked as measured, and what is a guess as a guess.
 
 ## Contents
 
 - [Three ways to voice a film](#three-ways-to-voice-a-film)
-- [The pattern: a clone, a clean script, pace from the settings](#the-pattern-a-clone-a-clean-script-pace-from-the-settings)
+- [Which voice, in order](#which-voice-in-order)
+- [The pattern: a clone on v4, a clean script, then the tempo](#the-pattern-a-clone-on-v4-a-clean-script-then-the-tempo)
+- [What the passion test found](#what-the-passion-test-found)
+- [The first pattern: pace from the settings](#the-first-pattern-pace-from-the-settings)
 - [Where the voice id lives](#where-the-voice-id-lives)
 - [The listening test](#the-listening-test)
 - [What one test found](#what-one-test-found)
@@ -38,9 +41,93 @@ that can be reworded. Take the third only when they will record again for every 
 The clone, the plan it needs and anything bought are the owner's: say what to click, and let them do
 it. A cloned voice is a person's voice. Use it only for that person, on their word.
 
-## The pattern: a clone, a clean script, pace from the settings
+## Which voice, in order
 
-This is what an owner chose by ear in a listening test (below), and the place to start for the next one.
+One owner heard the same film voiced each of these ways, whole, and ranked them on 2026-12-07. Start
+at the top and go down only when the one above is not there.
+
+| Rank | Voice | Model and settings | The owner |
+|---|---|---|---|
+| 1 | Their professional clone (trained on two hours of them) | `eleven_v4`, no tags, `tempo` 1.2 | "this is better" than 2 |
+| 2 | Their instant clone | `eleven_v4`, no tags, `tempo` 1.15 | "way better" than 3; fine when there is no professional clone |
+| 3 | Their instant clone | `eleven_multilingual_v2`, steady settings, speed 1.12 | "too flat ... no passion": not usable |
+| never | Either clone with `[excited]` or other emotion tags | `eleven_v3` or `eleven_v4` | "That's not excited. That's screaming." |
+
+A professional clone needs a paid plan, half an hour of the owner's speech at the very least (two
+hours were used), a verification only they can do, and a few hours of training. Offer it once the
+owner cares how the voice sounds; until it is trained, the instant clone on v4 is the voice to use.
+
+## The pattern: a clone on v4, a clean script, then the tempo
+
+1. **The clone learns the mood of its sample.** Give it the owner talking the way they present,
+   with energy: a talk, a launch video, not a calm walkthrough. The flat instant clone above was
+   made from a calm demo recording, which a model reviewing it rated 4 of 10 for passion. An
+   instant clone takes one to two minutes (more can hurt); a professional clone takes as much as
+   the owner has.
+2. **Write the script as the film needs it**: plain sentences, one per line, with none of the
+   owner's fillers written in (see the first pattern below for why).
+3. **The `voice` block:**
+
+   ```json
+   "voice": {
+     "voice_name": "the owner's professional clone",
+     "model": "eleven_v4",
+     "settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0, "use_speaker_boost": true},
+     "tempo": 1.15,
+     "lead_in": "All right."
+   }
+   ```
+
+   No tags and no style: the liveliness comes from the model. `eleven_v4` (and `eleven_v3`) ignore
+   `speed`: measured, 1.12 to 1.3 came back the same length. So `vo.py` speeds every clip and part
+   up afterwards by `tempo` with ffmpeg's `atempo`, which keeps the pitch, divides the character
+   times by it and keeps the provider's sound in `audio/raw/`, so another tempo costs no request.
+4. **Pick the tempo by ear, then match it by measure.** Make one passage at three tempos (1.10,
+   1.15 and 1.25 were tried) from one raw request and let the owner choose: 1.15 here. At 1.25 a
+   speech model misheard a word. A second clone of the same person read the same script about 5%
+   slower, so it got 1.2, which gave the same seconds of speech for the whole script (131 against
+   130). Keep the pace the owner chose, not the number.
+5. **Voice it by part with a lead-in** ("Voicing a film by part" below). On v4 the lead-in ran into
+   the first line more often: three of ten parts had no pause to cut at. A longer lead-in ("Okay,
+   here is the next part.") gave the pause back.
+6. **Respell for the voice where it says a word wrong**, as below: both clones on v4 said "live"
+   (as in "five") like "give" until it was sent as "lyve".
+7. **Pauses belong to the timeline, not to the text**, as in the first pattern.
+
+## What the passion test found
+
+On 2026-12-07, after the owner and a friend called the films "too flat", the same opening passage
+was made several ways in the instant clone, leveled, measured and sent to the owner. Measured with
+Praat (`parselmouth`): the pitch range in semitones (5th to 95th percentile of the voiced frames),
+the mean pitch, and syllables a second. Likeness: the cosine of a speaker embedding (`resemblyzer`)
+against a recording of the owner that neither clone was trained on.
+
+| Take | Pitch range | Mean pitch | Likeness | The owner |
+|---|---|---|---|---|
+| The owner, real talks | 9 to 12.6 st | 115 to 122 Hz | 0.93 (the control) | |
+| Instant clone, `eleven_multilingual_v2` (the flat films) | 7.5 to 8.4 st | | | "no passion" |
+| Instant clone, `eleven_v3` with `[excited]` | 12.3 st | 129 Hz | 0.80 | lively, but about 40% slower |
+| Instant clone, `eleven_v4` with `[excited]` | | about 163 Hz | | "screaming" |
+| Instant clone, `eleven_v4`, no tags | 12.8 to 13.3 st | 128 Hz | 0.81 to 0.83 | chosen, at 1.15x |
+| Professional clone, `eleven_v4`, no tags | 13.1 to 13.6 st | 131 Hz | 0.85 | "better", at 1.2x |
+| Professional clone, `eleven_v3` with `[excited]` | 16.6 st | 177 Hz | 0.83 | shouting, by a model's review |
+
+- **Passion, for this owner, was pitch moving at their own register and a quick pace**, never
+  louder or higher. A tag that raised the mean pitch by several semitones was heard as shouting,
+  however lively the range. Measure against the owner's own recordings, not against earlier takes.
+- **A professional clone trains per model.** It was fine-tuned for every `eleven_v4` variant first;
+  `eleven_multilingual_v2`, flash and turbo came later; `eleven_v3` got no training at all.
+- **A model's review of the sound** (`references/gemini-review.md`) agreed with the owner on the
+  shouting, and on the passage alone preferred a take the owner did not.
+  About half of its specific claims (a mispronounced word, a beat out of sync) did not hold in a
+  blind A/B. Use it to find places to listen, and the owner's ear to decide.
+
+## The first pattern: pace from the settings
+
+Now third in the order above: on a whole film it was heard as flat. Kept because the tests below
+were run with it, and the script and the pauses still apply.
+
+This is what an owner first chose by ear in a short listening test (below), before a whole film in it was heard.
 
 1. **The owner makes an instant clone** from one or two minutes of clean speech in the way they talk
    when they present. More is not better: the provider says over about three minutes can hurt.
@@ -98,11 +185,12 @@ the test is built for the owner's ear and kept honest by measurement.
      "default":   {"settings": {"stability": 0.5, "similarity_boost": 0.75}},
      "own-fast":  {"settings": {"stability": 0.35, "similarity_boost": 0.9, "style": 0.2,
                                 "use_speaker_boost": true, "speed": 1.12}},
-     "new-model": {"model": "eleven_v4", "settings": {"stability": 0.5, "similarity_boost": 0.75}}
+     "new-model": {"model": "eleven_v4", "settings": {"stability": 0.5, "similarity_boost": 0.75}},
+     "v4-faster": {"model": "eleven_v4", "settings": {"stability": 0.5, "similarity_boost": 0.75}, "tempo": 1.15}
    }
    ```
 
-   A candidate is a voice id, or an object with any of `voice_id`, `model` and `settings`: what it
+   A candidate is a voice id, or an object with any of `voice_id`, `model`, `settings` and `tempo`: what it
    leaves out is the film's. `python3 vo.py --sample own-fast` writes
    `audio/samples/own-fast-<line id>.mp3` and its timings; `--dry-run` lists them first.
 3. **Level every clip to the same loudness** before anyone listens, or the loudest one wins:
@@ -368,8 +456,9 @@ Measured, then cut and rendered; not yet heard by the owner:
 
 - **Raising stability for a whole film.** It changes the sound the owner picked by ear, so it is
   theirs to choose, with a new listening test.
-- **The newer model in the pipeline.** `previous_text` and `next_text`, and captions from timings
-  that carry tags, were not tried with `eleven_v4`.
+- **The newer model one line at a time.** `eleven_v4` was voiced by part (`vo.py --parts`), with no
+  tags. `previous_text` and `next_text`, and captions from timings that carry tags, were not tried with it.
+- **A professional clone on `eleven_multilingual_v2`** once its training for that model is done.
 - **The owner's own recording**, plain or re-voiced.
 
 ## Models and clones, as read on 2026-12-05
@@ -378,15 +467,18 @@ Measured, then cut and rendered; not yet heard by the owner:
   is the provider's steady choice for long text. The pattern uses it because pace is a setting.
 - **`eleven_v4`** is the newer family. The provider says clones keep "timbre, cadence, and delivery"
   better on it. It takes only stability and similarity: no speed, no style, no SSML. Pace and pauses
-  come from punctuation, ellipses, capitals and audio tags in square brackets. If an owner picks it,
-  the pace can only be moved through the script.
+  come from punctuation, ellipses, capitals and audio tags in square brackets. Measured on
+  2026-12-07: `speed` from 1.12 to 1.3 gave clips of the same length on v3 and v4, so the pace is
+  set afterwards with `voice.tempo`. Emotion tags raised a clone's pitch by several semitones.
 - **An instant clone** is the sample steering the model at the moment of speaking, with no training.
   It carries the sample's sound and some of its pace, and may drift from an uncommon accent toward
   the model's average speaker.
 - **A professional clone** is a model trained on the owner (30 minutes of audio at the least, hours
   at best, a higher plan, and a verification step only the owner can do). On the newer model it has
-  a setting for how much of the owner's accent and manner comes through. It is the next step when an
-  instant clone does not sound like them at any setting.
+  a setting for how much of the owner's accent and manner comes through. It is fine-tuned model by
+  model: one trained on 2026-12-07 was ready on every `eleven_v4` variant first, later on
+  `eleven_multilingual_v2`, flash and turbo, and was not trained for `eleven_v3` at all. It is the
+  first choice in the order above once the owner has one.
 - **A voice changer** (speech to speech) re-voices a recording and keeps the speaker's cadence,
   accent and breaths. It is charged by the minute, takes files up to five minutes, and returns no
   timings.
@@ -409,8 +501,8 @@ film remade this way found.
    footage and music) and leave `audio/vo/` behind. The line ids can stay, because the old clips
    stay in the old folder. The older film and its published files are not touched: hash them before
    and after.
-2. **Set the `voice` block** to the pattern above, with the id in `ELEVENLABS_VOICE_ID` if the
-   config is in git.
+2. **Set the `voice` block** to the pattern above (`eleven_v4` and a `tempo`), with the id in
+   `ELEVENLABS_VOICE_ID` if the config is in git.
 3. **Three lines first.** `vo.py --sample` with the film's hardest lines, leveled, to the owner.
    Voice the rest only after they have heard them: `vo.py --dry-run` counts the clips, and
    "Voicing a film by part" is the way to voice them when lines come back like different takes.

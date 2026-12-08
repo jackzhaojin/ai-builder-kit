@@ -41,6 +41,11 @@ each line became.
 "voice.lead_in" (optional, for example "All right."): a sentence said first in every part's request and cut off at
 the pause after it. A clone at an expressive setting tends to open a request with an "ah" glued to its first word;
 the lead-in takes it, and the film's first line starts clean. Its characters are charged like the rest.
+
+"voice.tempo" (optional, for example 1.15; a candidate can have its own): every clip and part take is sped up by
+that much after it comes back, with ffmpeg's atempo (the pitch stays), and its character times are divided by it.
+For a model that takes no "speed" setting, eleven_v4 among them. What the provider sent is kept as it came,
+audio/raw/<the same path>.mp3, so another tempo costs no new request. Without it, nothing changes.
 """
 import base64, json, pathlib, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -60,15 +65,32 @@ sample, ARGS = film.option(film.args(), "--sample")
 DRY = "--dry-run" in ARGS
 
 
-def gen(voice, i, out_mp3, out_json, model=None, settings=None):
+def keep(d, out_mp3, out_json, tempo=None):
+    """Write what the provider sent: as it came, or sped up by `tempo` with its character times divided by it, and the
+    sound as it came kept under audio/raw/ at the same path."""
+    audio, al = base64.b64decode(d["audio_base64"]), d["alignment"]
+    tempo = float(tempo or 1)
+    if tempo == 1:
+        out_mp3.write_bytes(audio)
+        out_json.write_text(json.dumps(al))
+        return
+    import subprocess
+    raw = HERE / "audio/raw" / out_mp3.relative_to(HERE / "audio")
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    raw.write_bytes(audio)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af", f"atempo={tempo}",
+                    "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "44100", str(out_mp3)], check=True)
+    out_json.write_text(json.dumps({k: [round(v / tempo, 4) for v in al[k]] if k.endswith("_seconds") else al[k] for k in al}))
+
+
+def gen(voice, i, out_mp3, out_json, model=None, settings=None, tempo=None):
     from eleven import post
     body = {"text": texts[i], "model_id": model or VOICE["model"],
             "previous_text": texts[i - 1] if i else None,
             "next_text": texts[i + 1] if i + 1 < len(texts) else None,
             "voice_settings": VOICE["settings"] if settings is None else settings}
     d = post(f"/v1/text-to-speech/{voice}/with-timestamps?output_format={VOICE['output_format']}", body, timeout=120, here=HERE)
-    out_mp3.write_bytes(base64.b64decode(d["audio_base64"]))
-    out_json.write_text(json.dumps(d["alignment"]))
+    keep(d, out_mp3, out_json, VOICE.get("tempo") if tempo is None else tempo)
     print("ok", out_mp3.name, flush=True)
 
 
@@ -141,8 +163,7 @@ def say_part(who, name, ids, n):
     d = post(f"/v1/text-to-speech/{who}/with-timestamps?output_format={VOICE['output_format']}", body, timeout=300, here=HERE)
     folder = HERE / "audio/parts" / name
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"t{n}.json").write_text(json.dumps(d["alignment"]))
-    (folder / f"t{n}.mp3").write_bytes(base64.b64decode(d["audio_base64"]))
+    keep(d, folder / f"t{n}.mp3", folder / f"t{n}.json", VOICE.get("tempo"))
     print("ok", f"{name}/t{n}.mp3", flush=True)
 
 
@@ -293,7 +314,7 @@ if sample:
     d = HERE / "audio/samples"
     way = voices[sample] if isinstance(voices[sample], dict) else {"voice_id": voices[sample]}
     who = way.get("voice_id") or (None if DRY else film_voice())
-    jobs = [(who, i, d / f"{sample}-{l['id']}.mp3", d / f"{sample}-{l['id']}.json", way.get("model"), way.get("settings"))
+    jobs = [(who, i, d / f"{sample}-{l['id']}.mp3", d / f"{sample}-{l['id']}.json", way.get("model"), way.get("settings"), way.get("tempo"))
             for i, l in enumerate(LINES) if l["id"] in ids]
 else:
     named = [a for a in ARGS if a in FILM["cuts"]]

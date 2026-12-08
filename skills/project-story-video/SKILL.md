@@ -246,9 +246,13 @@ that chose it.
 
 - **The owner makes the clone and buys what it needs.** Say what to click. A cloned voice is used
   only for its own person, on their word.
-- **A clean script, and the likeness from the settings.** Plain sentences, as for any voice: fillers
-  written in to sound natural are heard as tics. Lower stability, higher similarity and a speed set
-  to the owner's measured pace did the work.
+- **Which voice, in the order one owner chose by ear**: their professional clone on `eleven_v4`,
+  else their instant clone on `eleven_v4`, both with no audio tags and sped up afterwards
+  (`voice.tempo`, 1.15 to 1.2). The instant clone on `eleven_multilingual_v2` came out "too flat",
+  and v3 or v4 with an `[excited]` tag came out "screaming". `references/voice.md` has the
+  `voice` block, the measures and how to pick the tempo.
+- **A clean script.** Plain sentences, as for any voice: fillers written in to sound natural are
+  heard as tics.
 - **Pauses are the timeline's.** The air between lines is each line's start in `at`, not tags or
   dots in the text.
 - **The id stays out of git**: `ELEVENLABS_VOICE_ID` in `.env`, and only `voice_name` in `film.json`.
