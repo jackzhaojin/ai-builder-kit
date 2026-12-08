@@ -10,6 +10,16 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.5 - 2026-12-07
+
+### Added
+
+- `project-story-video`: `voice.tempo` in `film.json` (and on a `--sample` candidate) makes `vo.py` speed every clip and part take up afterwards with ffmpeg's `atempo`, keeping the pitch, with the character times divided to match and the provider's sound kept in `audio/raw/`. It is for `eleven_v4`, which ignores the `speed` setting. Without `tempo` nothing changes.
+
+### Changed
+
+- `project-story-video`: `references/voice.md` now puts the voices in the order an owner chose by ear after hearing whole films: their professional voice clone on `eleven_v4`, else their instant clone on `eleven_v4`, both with no audio tags and sped up 1.15 to 1.2x. The instant clone on `eleven_multilingual_v2` (the earlier pattern) was heard as "too flat", and emotion tags such as `[excited]` as shouting. It has the `voice` block, how to pick the tempo by ear and match it by measure, and the passion test behind it: pitch range, mean pitch and likeness for each take. `SKILL.md` and `references/film-json.md` point to it.
+
 ## 3.3.4 - 2026-12-06
 
 ### Fixed
