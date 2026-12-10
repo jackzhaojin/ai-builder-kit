@@ -10,6 +10,16 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.6 - 2026-12-09
+
+### Added
+
+- `project-story-video`: `scripts/gemini_review.py --prompt FILE` runs the Gemini review with a prompt of the film's own in place of the built-in one. The prompt still has to tell the model to open `film.mp4` with `read_file`; the script stops when it does not.
+
+### Changed
+
+- `project-story-video`: `references/gemini-review.md` gains "A film cut from a recording of a person: review every cut": what six reviews of one such film found that the gate and the deeper pass had passed (a clip ending inside a word at a stop consonant, the first sound of the next word after a clip's last, a tag on the wrong sentence in a caption, a blink that read as a glitch), how each was confirmed, what the reviews said again and again that never held, and what to put in a prompt written for one cut. `SKILL.md` points to it from the deeper pass.
+
 ## 3.3.5 - 2026-12-07
 
 ### Added
