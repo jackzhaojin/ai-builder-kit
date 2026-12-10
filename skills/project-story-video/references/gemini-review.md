@@ -20,6 +20,7 @@ leads to verify, not verdicts.
 - [Cost and time](#cost-and-time)
 - [How far to trust it](#how-far-to-trust-it)
 - [Verify every finding](#verify-every-finding)
+- [A film cut from a recording of a person: review every cut](#a-film-cut-from-a-recording-of-a-person-review-every-cut)
 
 ## Before anything: ask
 
@@ -68,6 +69,7 @@ exact, the video and its sound reached the model. The probe costs very little qu
 ```
 python3 <skill>/scripts/gemini_review.py renders/<name>.mp4 --dry-run   # the command and the prompt; copies and calls nothing
 python3 <skill>/scripts/gemini_review.py renders/<name>.mp4 [--model gemini-4-carbon-high] [--timeout 15m]
+python3 <skill>/scripts/gemini_review.py renders/<name>.mp4 --prompt my-prompt.txt   # this film's own prompt
 python3 <skill>/scripts/gemini_review.py --parse <out.ndjson>          # read a saved run again; calls nothing
 ```
 
@@ -136,3 +138,46 @@ it against.
 
 Then fix the real ones as for any other finding (`references/voice.md` has how to fix a word said wrong
 and a clipped first word), render, and run the gate again.
+
+## A film cut from a recording of a person: review every cut
+
+When the voice is a recording of a person cut into clips, and not lines a voice model said, every edge of
+every clip is a place where a word can be cut, and the skill's own checks are at their weakest there. One
+such film (a person on camera, two recordings, about twenty clips) was reviewed after each of six cuts. The
+owner watched the cut made before a review and the cut made after it and called the difference between them
+"really good". So for such a film, ask once for a standing yes, and then run the review after every cut
+that moves a clip's edge, on the tested render, before the owner watches it.
+
+What it found there that the gate and the deeper pass had passed, each one confirmed afterwards:
+
+| Found | Why the other checks missed it | How it was confirmed |
+|---|---|---|
+| A clip that began on the last syllable of a false start ("Some, I decided") | A speech model reading the whole clip wrote "I decided" | The same model on the two seconds around the clip's head, alone |
+| A clip that ended inside a word ("prompt injec-") | The word has a stop in it: a tenth of a second of silence before its last syllable, which a level meter reads as the word's end | The level 10 ms at a time across three seconds of the tail, and a speech model on those seconds alone |
+| The first sound of the speaker's next word after a clip's last word | He goes straight on, the level only dips, and a 30 ms fade further in chops a vowel at full level | The same. The fix is to end in the dip with a fade of 60 to 90 ms through the word's end |
+| A caption that put a tag on the wrong sentence ("Right here, we have ..." for "..., right? Here, we have ...") | Both readings are the same words | The pitch: it falls through "right" and resets on "here" |
+| Nearly a second of the speaker sitting silent before a title card | Under the gate's bound for a gap between two lines | The level of the take after the clip's last word |
+| A subtitle on screen for half a second; a graphic that stayed after he had moved on to the next thing | Each scene's own timing was as written | Frames at those seconds |
+| A blink of his picture that read as a glitch, because the graphic beside it barely changed | The rule the film was cut by (a change of clip lands on a change of picture) was met to the letter | Frames; the small change became a scene of its own |
+
+What it said in review after review that never held: a "jump cut" inside one unbroken stretch of a take
+(at one frame a second, a person shifting in a chair looks like one); a word "missing" from a caption that
+is on the frames; a difference of microphone between two recordings whose levels and spectra match; another
+wording for a fast passage where two speech models on that stretch alone agree with the caption.
+
+Write the prompt for the cut, and pass it with `--prompt`:
+
+- Say what the film is, what the cut before it got wrong in the owner's words, and the rules this cut was
+  made by. A reviewer that knows the rule ("a change from one stretch of him to another must fall on a change
+  of the picture") reports the places that break it.
+- Ask for lists the gate cannot make, each with timestamps: `dead_space` (every stretch over a second with
+  no voice, and what is on screen), `graphic_without_words` (a graphic on screen while he talks about
+  something else), `words_cut_or_joined_badly`, `jump_cuts_that_show`, `freezes`. For a film with the
+  speaker in a small picture beside the graphics: every blink or change of that picture and whether it reads
+  as a deliberate beat or a glitch, words mouthed and not heard, and graphics too small to read beside it.
+- Ask for scores it can only give by watching (pace, choppiness with its reason, the strongest and the
+  weakest ten seconds) and compare them from cut to cut. Do not read one of them as a measurement.
+- Keep the two lines that make it a review of the film: open `film.mp4` with `read_file`, use no other tool.
+
+Say in the film's own notes which render each review watched. A fix made after a review is in a render the
+reviewer has not seen.

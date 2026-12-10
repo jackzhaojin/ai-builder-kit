@@ -186,7 +186,8 @@ Work in this order. The order matters because each step fixes something the next
     and `deep_sync.py` measure what an agent cannot hear or watch. See below. Optional, and only on the
     owner's word: when they have Google's `agy` CLI and a Google AI Pro subscription, Gemini can watch and
     listen to the render and catch a clipped or mispronounced word (`references/gemini-review.md`). Its
-    findings are leads to verify, never verdicts; without `agy`, skip it.
+    findings are leads to verify, never verdicts; without `agy`, skip it. A film cut from a recording of a
+    person gains the most: with a standing yes, review every cut (that page's last section).
 12. **Hand over.** `scripts/sheet.py renders/<name>.mp4`, a phone copy, a README, the files where the
     owner keeps them, and a message that leads with the link. `references/handover.md`.
 13. **Upload only when the owner says to, naming who can see it.** `references/handover.md` has the

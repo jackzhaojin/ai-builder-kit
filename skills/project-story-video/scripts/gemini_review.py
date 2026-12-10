@@ -5,7 +5,7 @@
 # ///
 """An optional review of a finished film by Gemini, through Google's Antigravity CLI (agy). See references/gemini-review.md.
 
-  python3 gemini_review.py renders/<name>.mp4 [--model M] [--timeout 15m] [--dry-run] [--film DIR]
+  python3 gemini_review.py renders/<name>.mp4 [--model M] [--timeout 15m] [--prompt FILE] [--dry-run] [--film DIR]
   python3 gemini_review.py --parse <out.ndjson> [-o DIR]
 
 It copies the render into .film/gemini/<name>-<time>/ as film.mp4, writes prompt.txt there, runs agy in that folder
@@ -107,6 +107,12 @@ if saved:
 HERE = film.film_dir()
 model, argv = film.option(argv, "--model", "gemini-4-carbon-high")
 timeout, argv = film.option(argv, "--timeout", "15m")
+pfile, argv = film.option(argv, "--prompt")       # a prompt of this film's own (references/gemini-review.md says what to put in one)
+if pfile and not pathlib.Path(pfile).is_file():
+    sys.exit(f"No such prompt file: {pfile}")
+prompt = pathlib.Path(pfile).read_text().strip() if pfile else PROMPT
+if "read_file" not in prompt or "film.mp4" not in prompt:
+    sys.exit("The prompt has to tell the model to open film.mp4 with its read_file tool: a mention of the file attaches nothing.")
 dry = "--dry-run" in argv
 argv = [a for a in argv if a != "--dry-run"]
 if len(argv) != 1:
@@ -116,18 +122,18 @@ if not mp4.is_file():
     sys.exit(f"No such file: {mp4}")
 out = film.work_dir(HERE) / "gemini" / f"{mp4.stem}-{datetime.datetime.now():%Y%m%d-%H%M%S}"
 agy = shutil.which("agy") or str(pathlib.Path.home() / ".local/bin/agy")
-cmd = [agy, "-p", PROMPT, "--model", model, "--output-format", "stream-json", "--print-timeout", timeout]
+cmd = [agy, "-p", prompt, "--model", model, "--output-format", "stream-json", "--print-timeout", timeout]
 if dry:
     print(f"Would copy {mp4} to {out / 'film.mp4'} and run there, stdin from /dev/null, stdout to out.ndjson:")
     print("  " + " ".join(cmd[:2] + ['"$(cat prompt.txt)"'] + cmd[3:]))
     print(("agy found: " + agy) if pathlib.Path(agy).is_file() else "agy is not installed: see references/gemini-review.md.")
-    print("\nprompt.txt:\n" + PROMPT)
+    print("\nprompt.txt:\n" + prompt)
     sys.exit(0)
 if not pathlib.Path(agy).is_file():
     sys.exit("agy is not installed. Installing it and signing in are the owner's call: references/gemini-review.md.")
 out.mkdir(parents=True)
 shutil.copy2(mp4, out / "film.mp4")
-(out / "prompt.txt").write_text(PROMPT + "\n")
+(out / "prompt.txt").write_text(prompt + "\n")
 print(f"Gemini ({model}) is watching {mp4.name} in {out}. A film of about three minutes took about five.")
 with open(out / "out.ndjson", "w") as so, open(out / "err.txt", "w") as se:
     subprocess.run(cmd, cwd=out, stdin=subprocess.DEVNULL, stdout=so, stderr=se)
