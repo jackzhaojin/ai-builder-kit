@@ -12,7 +12,7 @@ particular film is in this script: it reads film.json, and after its own section
 if film.json names them ("checks": "checks.py", a path relative to the film folder, with a run(ctx) function).
 
 Run the timeline script with --stems for the cut first, with its output kept in .film/timeline-<cut>.log:
-the audio test reads the two stems as they sit in the mix, and the measurements of the music's joins from that log.
+the audio test reads the stems as they sit in the mix, and the measurements of the music's joins from that log.
 
 What it reads from film.json, beside what the build scripts already use (see references/film-json.md):
   numbers      {"1,204": "where it comes from"}: every number the scenes show in their own type needs an entry;
@@ -300,6 +300,17 @@ if (st / "voice.wav").exists() and (st / "bed.wav").exists():
     check(worst[3] >= MARGIN, f"the voice is over the music in every line: margin {worst[3]:.1f} dB at the least (\"{worst[0]}\"), {max(r[3] for r in rows):.1f} dB at the most; voice level per line {min(r[1] for r in rows):.1f} to {max(r[1] for r in rows):.1f} dB RMS"
           + ("" if worst[3] >= MARGIN else f"; film.json mix.min_margin asks for {MARGIN:g} dB"))
     say("  - per line (voice dB, music dB, margin dB): " + "; ".join(f"{r[0]} {r[1]:.1f} / {r[2]:.1f} / {r[3]:.1f}" for r in rows))
+    # does the music hold one level? the bed in the mix over the bed as it came, half a second at a time: the same ratio all the way
+    if (st / "music.wav").exists():
+        src, w_ = dec(st / "music.wav").mean(axis=1), SR // 2
+        ratio = [(k * 0.5, db(bed[k * w_:(k + 1) * w_]) - db(src[k * w_:(k + 1) * w_])) for k in range(min(len(bed), len(src)) // w_)
+                 if db(src[k * w_:(k + 1) * w_]) > -45]
+        low, high = min(ratio, key=lambda r: r[1]), max(ratio, key=lambda r: r[1])
+        asked = film["music"]["duck"] > 0
+        check(high[1] - low[1] <= 0.5 or asked, f"the music holds one level, under the voice and between lines: its gain moves {high[1] - low[1]:.1f} dB over the film"
+              + ("" if high[1] - low[1] <= 0.5 else f" (lowest at {low[0]:g} s, highest at {high[0]:g} s)" + (f", as film.json asks (music.duck {film['music']['duck']:g}): only when the owner asked for it" if asked else "")))
+    else:
+        say(f"- NOTE: no {st.relative_to(HERE)}/music.wav, so whether the music holds one level was not measured: run the timeline script with --stems again")
 else:
     check(False, f"the voice and the music as they sit in the mix are not in {st.relative_to(HERE)}/ (voice.wav, bed.wav): run the timeline script with --stems for this cut first")
 gaps = [(a["id"], b["id"], b["start"] - a["end"]) for a, b in zip(words["lines"], words["lines"][1:])]

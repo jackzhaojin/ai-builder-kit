@@ -49,7 +49,7 @@ bed's own sections played in a new order: `segs` lists them as `[from, to]` seco
 - Use the bed's shape: its breakdown under a quiet beat of the story, its drop on a reveal.
 - Look first for length the bed gives for free: letting a section play on to its end can take a join
   away.
-- **Put a join under a word.** The music is ducked there and the ear is on the voice.
+- **Put a join under a word.** The ear is on the voice there.
 - A new part is therefore one or two phrases long. Voice the new lines first, add up their lengths
   with 0.15 s before and 0.5 s after each, and round up to whole phrases. Do not cut the words to fit
   a length you picked first.

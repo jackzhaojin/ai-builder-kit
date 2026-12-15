@@ -153,7 +153,7 @@ Work in this order. The order matters because each step fixes something the next
    a cloned voice is voiced by part (`vo.py --parts`) and measured (`scripts/unscripted.py`).
 5. **Mix and timings.** Set each line's start in the cut's `at`, then `scripts/timeline.py [cut]`
    writes the mix, the word times, the `.srt` and the captions scene. It puts the music's beats on the
-   beat grid, ducks the music under each line, and takes the mix to about -14 LUFS under a limiter.
+   beat grid, holds the music at one level from start to end, and takes the mix to about -14 LUFS under a limiter.
    Let the voice decide the lengths: voice first, measure, then lay out scenes.
 6. **Cut the footage.** Shots in `film.json` (`footage.shots`), then `scripts/cut.py [name ...]`.
    Speed-ups and crops are baked in. `scripts/clips.py` shows the first, middle and last frame of each.
@@ -175,7 +175,7 @@ Work in this order. The order matters because each step fixes something the next
    cut's mix, word times and captions again as it does (the same bytes when nothing changed, so it is
    safe on a finished cut). Name the cut: with none named, every script but the gate takes `main`. The
    second is the gate: frames, captions against the script and a
-   transcript, numbers against their sources, type sizes, loudness and the voice over the music, the
+   transcript, numbers against their sources, type sizes, loudness, the voice over the music and the music at one level, the
    music's joins, the render's sound against the mix on disk, cuts on the beat, a part's opening
    still against the frame before it, the progress bar against the clock, the file itself, and the
    project's own checks. Then look at every sheet it writes. `references/testing.md` has what each
@@ -214,6 +214,11 @@ Work in this order. The order matters because each step fixes something the next
 - **A voice line starts inside its scene**, a tenth of a second or more after the cut. A line that is
   the cut itself (two words shouted on a drop, in a scene too short for anything else) is named in
   the cut's `on_cut`.
+- **The music holds one level.** It is ambience under a voice, so set it low enough to speak over and
+  leave it there: no ducking under lines, no swelling back between them. Music that keeps getting
+  quieter and louder pulls the ear off the voice, and an owner called it "VERY distracting". If the
+  voice is hard to hear, lower `music.level` for the whole film. `music.duck` is only for an owner who
+  asks for it.
 - **Enlarge once, when cutting**, never by stretching in the browser. Past about 2x it is soft.
 - **Nothing private on screen**: no key, token, account id, dashboard of an account, or home path.
   Diagrams and log lines are set again in the film's own type, not shown as shrunk screenshots.

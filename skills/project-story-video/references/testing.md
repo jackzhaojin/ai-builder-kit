@@ -49,7 +49,7 @@ names another copy of the file, in an archive or a shared folder, to compare byt
 | Numbers | Every number in the scenes' own type has a declared source | Nothing on screen is unsourced |
 | Wording | None of the film's forbidden wordings; no unicode dashes | Old or ruled-out phrases did not creep back |
 | Readability | No type under the minimum size | Small grey lines will read |
-| Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, nothing clicks or cuts, and the render was made from this mix and not an older one |
+| Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, the music at one level from start to end, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, nothing clicks or cuts, and the render was made from this mix and not an older one |
 | Sync | Hard cuts on the beat grid, seams on beats, a scene that opens on a still against the frame before it, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock, and a carried picture shows no cut |
 | Progress bar | Its fill at the middle of each part against the clock; absent where it should be | The bar tells the truth |
 | File | Length, codec, size, frame rate, pixel format, moov atom first, decodes cleanly, the archived copy byte for byte | It will play and upload |

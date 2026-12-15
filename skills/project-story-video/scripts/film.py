@@ -35,7 +35,7 @@ def load(here=None):
     for k, v in (("lufs", -13.8), ("ceil", 0.79)):
         film["mix"].setdefault(k, v)
     film.setdefault("music", {})
-    for k, v in (("file", "audio/music_raw.mp3"), ("lead", 0.0), ("level", 0.36), ("duck", 0.75), ("crossfade", 0.04), ("beat", 0.5), ("phrase", 8)):
+    for k, v in (("file", "audio/music_raw.mp3"), ("lead", 0.0), ("level", 0.12), ("duck", 0.0), ("crossfade", 0.04), ("beat", 0.5), ("phrase", 8)):
         film["music"].setdefault(k, v)
     film.setdefault("look", {})
     for k, v in (("comment", ""), ("ground", "#121212"), ("ink", "#ffffff"), ("font", '"Inter", sans-serif'), ("accent", "#ff4b36")):

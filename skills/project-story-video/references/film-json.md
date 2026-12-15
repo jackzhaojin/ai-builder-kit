@@ -114,8 +114,8 @@ could cut as a take, `audio/takes/<line id>/t<n>.mp3` + `.json`, and gives a lin
 | `music.lead` | Seconds trimmed from the bed's start so its beats fall on the grid | 0 |
 | `music.beat` | The beat grid in seconds (0.5 at 120 BPM): scene seams and hard cuts sit on it | 0.5 |
 | `music.phrase` | The bed's phrase in seconds (8 at 120 BPM, 4/4, four bars): joins go from one phrase boundary to another | 8 |
-| `music.level` | The music's level where nobody speaks | 0.36 |
-| `music.duck` | How far it ducks under the voice (0.75 = down to a quarter) | 0.75 |
+| `music.level` | The music's level, the same under the voice and between lines. Lower it when a line's margin is under `mix.min_margin` | 0.12 |
+| `music.duck` | Leave it at 0. How far the music goes down under each line (0.75 = down to a quarter), only for an owner who asks for ducking: music that keeps getting quieter and louder is distracting | 0 |
 | `music.crossfade` | Seconds of crossfade at a join | 0.04 |
 | `music.prompt`, `music.seconds` | For `music.py`, which makes a bed once: what it should sound like, and its length. Make the bed at least as long as the longest cut, or plan to play sections of it twice (`segs`) | none |
 | `mix.lufs` | Target loudness of the mix | -13.8 |
@@ -123,6 +123,10 @@ could cut as a take, `audio/takes/<line id>/t<n>.mp3` + `.json`, and gives a lin
 | `mix.min_margin` | The least the voice must sit over the music, in dB, in any line | 9 |
 | `mix.window` | `[low, high]`: the loudness the finished file must measure, in LUFS | `[-15.0, -13.5]` |
 | `mix.true_peak` | The highest true peak the finished file may have, in dBTP | -1.0 |
+
+The music is ambience and holds one level for the whole film. A film made before 3.3.7 whose
+`film.json` names neither key was mixed at `"level": 0.36, "duck": 0.75`: write those two in to get its
+old mix again.
 
 To find `lead`, look at where the bed's first hits fall and trim so that each lands on a multiple of
 `beat`. A beat that is also a frame boundary (0.5 s at 30 fps) lets every cut be on the beat and on a

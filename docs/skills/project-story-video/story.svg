@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="story-title story-desc" class="abk">
   <title id="story-title">project-story-video: a software project's story as a short film</title>
-  <desc id="story-desc">You ask for a film about a project you built. It reads your real screen recordings and one film.json, and checks the plan. It lays the story out as why, what, demo and how, with every scene on the music's beat grid and the music ducked under the voiceover. You get a short film of real footage with captions and a progress bar, and a test gate measures its captions, sound, sync and numbers before it is called done.</desc>
+  <desc id="story-desc">You ask for a film about a project you built. It reads your real screen recordings and one film.json, and checks the plan. It lays the story out as why, what, demo and how, with every scene on the music's beat grid and the music at one quiet level under the voiceover. You get a short film of real footage with captions and a progress bar, and a test gate measures its captions, sound, sync and numbers before it is called done.</desc>
   <style><![CDATA[
     /* ai-builder-kit skill story template. Tokens from Jack's design system v3 ("Editorial Field Notes").
        Self-contained: no script, no external fonts or images, so it plays as an image on GitHub.
@@ -297,7 +297,7 @@
   <!-- caption: one line per beat, 17 px, keep each under about 80 characters -->
   <text class="cap a cap-1" x="48" y="462">You ask for a film of what you built: <tspan class="k">tell the story of my project</tspan>.</text>
   <text class="cap a cap-2" x="48" y="462">It reads your real screen recordings and one film.json, and checks the plan.</text>
-  <text class="cap a cap-3" x="48" y="462">Why, what, demo, how: scenes on the beat grid, the music ducked under the voice.</text>
+  <text class="cap a cap-3" x="48" y="462">Why, what, demo, how: scenes on the beat grid, the music at one quiet level.</text>
   <text class="cap a cap-4" x="48" y="462">You get the film: real footage in windows, captions, a progress bar.</text>
   <text class="cap a cap-5" x="48" y="462">Then a test gate measures the file: captions, sound, sync, every number.</text>
 

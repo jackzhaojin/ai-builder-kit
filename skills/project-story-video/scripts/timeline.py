@@ -8,10 +8,10 @@
   python3 timeline.py [cut] [--stems] [--film DIR]
 
   cut      a key of "cuts" in film.json; without one, the main cut
-  --stems  also write the voice and the bed as they sit in the mix (.film/stems<suffix>/), for test.py
+  --stems  also write the voice and the bed as they sit in the mix, and the bed as it came (.film/stems<suffix>/), for test.py
 
 Reads  film.json, audio/lines.json, audio/vo/<line id>.mp3 + .json (character timestamps), the music file
-Writes assets/mix.wav               the whole soundtrack: voice over ducked music, at the loudness in "mix"
+Writes assets/mix.wav               the whole soundtrack: voice over music at one steady level, at the loudness in "mix"
        audio/words.json             every spoken word with its start and end on the video's clock
        captions.srt                 the same caption groups as the burned-in captions
        compositions/captions.html   the burned-in captions, one group at a time
@@ -26,7 +26,8 @@ From film.json, for the cut:
            (music.crossfade seconds). Start and end every section on a phrase boundary and the splices are not heard.
   "total"  the length of the cut in seconds; "ceil" the limiter's ceiling when the cut needs its own (else mix.ceil).
 And for the film: music.lead (trimmed from the start of the music file so its beats land on the video's clock),
-music.level (the music where nobody speaks), music.duck (how far it goes down under the voice: 0.75 = down to 25%),
+music.level (the music, at one level from the first second to the last), music.duck (0, and it stays 0 unless the
+owner asks for ducking: how far the music goes down under the voice, 0.75 = down to 25%),
 voice.level_lines (true: every line is brought to the level of the middle one, for a voice whose clips come back at
 different levels; without it the clips are mixed as they are), voice.ends ({line id: second of its clip}: where the
 line really ends, for a clip that comes back with a sound after its last word; the rest of the clip is left out),
@@ -179,8 +180,8 @@ for t_, o_, n_ in seams:
 print("the bed, 2 s at a time (dB): " + " ".join(f"{int(k * 2)}:{r_(mus[int(k * 2 * SR):int((k * 2 + 2) * SR)]):.0f}" for k in range(int(TOTAL // 2))))
 mus = np.pad(mus, ((0, n - len(mus)), (0, 0)))
 mus /= max(1e-6, np.abs(mus).max())
-# duck on each spoken line as a whole (from just before its first word to just after its last), so the music does
-# not swell back between words; the edges ramp over 0.25 s
+# the music holds one level: music.duck is 0 unless the owner asked for ducking. When it is set, it goes down on each
+# spoken line as a whole (from just before its first word to just after its last); the edges ramp over 0.25 s
 held = np.zeros(n, dtype=np.float32)
 for l in lines_out:
     held[max(0, int((l["start"] - 0.12) * SR)):int((l["end"] + 0.12) * SR)] = 1
@@ -192,8 +193,10 @@ speech = np.zeros(n, bool)
 for l in lines_out:
     speech[int(l["start"] * SR):int(l["end"] * SR)] = True
 bed_mono = bed.mean(axis=1)
-print(f"in speech: voice {rms(vo[speech]):.1f} dB, ducked music {rms(bed_mono[speech]):.1f} dB, "
+print(f"in speech: voice {rms(vo[speech]):.1f} dB, music {rms(bed_mono[speech]):.1f} dB, "
       f"margin {rms(vo[speech]) - rms(bed_mono[speech]):.1f} dB")
+print("the music holds one level under the voice and between lines" if not DUCK else
+      f"DUCKING IS ON: the music goes down {-20 * np.log10(max(1e-6, 1 - DUCK)):.1f} dB under every line and back up after it (music.duck {DUCK:g})")
 fade = int(0.6 * SR); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
 peak0 = max(1e-6, np.abs(mix).max())
 mix *= 0.95 / peak0
@@ -219,12 +222,14 @@ over = float((np.abs(mix * gain) > CEIL).mean() * 100)
 print(f"mix: {i0:.1f} LUFS before, gain {20 * np.log10(gain):+.1f} dB, {i1:.1f} LUFS and true peak {p1:.1f} dBFS after; "
       f"{over:.3f}% of samples met the limiter")
 
-# the two stems as they sit in the mix (after the gain, before the limiter), for test.py
+# the two stems as they sit in the mix (after the gain, before the limiter), and the bed before any level was set, for test.py
 if "--stems" in sys.argv:
     st = film.work_dir(HERE) / f"stems{SUFFIX}"; st.mkdir(parents=True, exist_ok=True)
     for name, x in (("voice", np.stack([vo, vo], axis=1)), ("bed", bed)):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(st / f"{name}.wav")],
                        input=(x * gain * 0.95 / peak0).astype(np.float32).tobytes(), check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(st / "music.wav")],
+                   input=(mus * 0.9).astype(np.float32).tobytes(), check=True)
 
 # caption groups, line by line (a caption never runs across two lines of the script)
 chars = lambda ws: len(" ".join(w["w"] for w in ws))

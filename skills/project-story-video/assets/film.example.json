@@ -26,6 +26,8 @@
   "lead": 0.0,
   "beat": 0.5,
   "phrase": 8,
+  "level": 0.12,
+  "duck": 0,
   "prompt": "Instrumental, upbeat and confident, 120 BPM, four on the floor. Opens straight away, a short breakdown near the middle, a big drop for the finale, one final hit and a short ring out. No vocals.",
   "seconds": 90
  },

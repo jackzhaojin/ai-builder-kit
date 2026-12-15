@@ -1,7 +1,7 @@
 # The voice: a stock voice, or the owner's own
 
-A film's voice is one clip per line, each with the time of every character, because captions, cues and
-the music's ducking are all cut to those times. Any voice that can give that works with these scripts.
+A film's voice is one clip per line, each with the time of every character, because captions and
+cues are all cut to those times. Any voice that can give that works with these scripts.
 This page is about choosing one, and about the request that comes sooner or later: "can it be in my
 own voice", "it should sound like me".
 
