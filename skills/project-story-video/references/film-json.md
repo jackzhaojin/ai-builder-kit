@@ -23,7 +23,7 @@ too, and its default is used without a word.
 
 | Key | Meaning | Default |
 |---|---|---|
-| `name` | Base name of the finished files: `renders/<name>.mp4` for the main cut, `renders/<name>-<cut>s.mp4` for the others | required |
+| `name` | Base name of the finished files, with the date and the version (`2026-03-14-harbor-story-v1.0.0`; `SKILL.md`, "Names and versions"): `renders/<name>.mp4` for the main cut, `renders/<name>-<cut>s.mp4` for the others | required |
 | `main` | The cut whose files carry no suffix | the first cut |
 | `fps`, `width`, `height` | The film's frame rate and size | 30, 1920, 1080 |
 | `note` | A comment written into every root page | none |

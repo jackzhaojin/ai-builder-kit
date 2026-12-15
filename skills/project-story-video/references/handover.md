@@ -13,7 +13,7 @@
 
 | File | How | Why |
 |---|---|---|
-| The master | `renders/<name>.mp4`, H.264 1920x1080 30 fps yuv420p, AAC, moov atom first | The file of record |
+| The master | `renders/<name>.mp4` (the name has the date and the version), H.264 1920x1080 30 fps yuv420p, AAC, moov atom first | The file of record |
 | Captions | `cp captions<suffix>.srt renders/<name>.srt` | For players that take a sidecar |
 | Contact sheet | `python3 <skill>/scripts/sheet.py renders/<name>.mp4` | The whole film at a glance |
 | Cover | `ffmpeg -ss <a second of the end card> -i renders/<name>.mp4 -frames:v 1 -vf scale=1280:720:flags=lanczos -q:v 2 renders/<name>-cover.jpg` | A thumbnail; under 2 MB |
@@ -73,10 +73,16 @@ Worth doing even for an unlisted video, so it is ready the day it is made public
 
 - **Title**, 100 characters at most. Lead with the hook and carry the terms people search for; the
   product's name can come last. Players cut titles at about 60 characters, so the first 60 must say it.
-- **Description.** Its first two lines are what a search result shows: the question the film asks,
-  then what the thing is in one sentence. Then a short paragraph per part of the story. Say what was
-  simulated and what is made up. Say a plan is a plan and a sketch is a sketch. Then the chapters, a
-  paragraph on what the footage is, a version line of its own ("Version 2026-03-14."), the credit, and
+- **The version and the date are in the title and in the description**, always for an unlisted video:
+  the owner will have several versions up and has to tell them apart in a list. Keep the hook short
+  and put both right after it, inside the first 50 characters, so no player cuts them off:
+  "One search for every log (v1.0.1, 2026-03-14): how Harbor finds the line that matters". Count the
+  characters. For a public video, ask whether the version belongs in the title; the description has it.
+- **Description.** Its first two lines are what a search result shows: the question the film asks and
+  what the thing is in one sentence, then "v1.0.1, 2026-03-14" at the start of the second line. Then
+  a short paragraph per part of the story. Say what was simulated and what is made up. Say a plan is a plan and a sketch is a sketch. Then the chapters, a
+  paragraph on what the footage is, a line that says what this version changed and which came before
+  it ("v1.0.1, 2026-03-14: the music holds one level. v1.0.0 came first."), the credit, and
   up to three hashtags. No angle brackets.
 - **Chapters**: the first at 0:00, at least three, each 10 seconds or longer (two that are closer
   become one), every chapter line also in the description.

@@ -36,8 +36,8 @@ Two ways to make a new film, and which applies:
 
 Once a file is uploaded or sent, it is never rendered over: two renders of the same scenes are not
 byte for byte the same. Before starting, hash the published file and its archived copy; after
-finishing, hash them again and report that they agree. The change becomes a new cut with its own file
-name and its own version label.
+finishing, hash them again and report that they agree. The change becomes a new file with the next
+version number (`SKILL.md`, "Names and versions").
 
 ## Length comes from the music
 
@@ -112,6 +112,9 @@ newest cut comes first and the steps are marked as steps.
 
 ## Labels
 
-Put a version line in the description of an upload: "Version 2026-03-14.", then "Version 2026-03-14b."
-for a second file the same day. The label moves to the newest file; an older file that was never
-published keeps only its length in its name. Older uploads stay up until the owner says otherwise.
+A version is `vMAJOR.MINOR.PATCH` with its date beside it: "v1.0.1, 2026-03-14". Major for a new
+direction, minor for a real addition, patch for a fix. The number tells two files of one day apart, so
+no letter goes after the date. It is in the file's name, in the README and, for an upload, in the title
+and the description. Every version is kept, and older uploads stay up until the owner says otherwise.
+A film that was labelled another way before (`V2`, `2026-03-14b`) keeps its old names; its next version
+takes the next number.

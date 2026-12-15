@@ -223,13 +223,36 @@ Work in this order. The order matters because each step fixes something the next
 - **Nothing private on screen**: no key, token, account id, dashboard of an account, or home path.
   Diagrams and log lines are set again in the film's own type, not shown as shrunk screenshots.
 
+## Names and versions
+
+Unless the owner names files another way:
+
+- **Dates are ISO with dashes**, `yyyy-mm-dd` (`2026-03-14`), in folder names, file names, titles and
+  text. Never `20260314`, `03-14` or "March 14".
+- **Every film file says its date, its topic and its version**, in that order:
+  `2026-03-14-harbor-story-v1.0.0.mp4`. The date is the day that version was made. Its captions, cover,
+  phone copy and sheet carry the same name with their own ending (`-cover.jpg`, `-preview.mp4`). The
+  film's folder is `yyyy-mm-dd-<topic>/`, dated the day the film was started.
+- **Versions are `vMAJOR.MINOR.PATCH`**, and the first cut the owner sees is `v1.0.0`.
+
+  | Goes up | When | From v1.2.3 |
+  |---|---|---|
+  | Major | The film takes a new direction: another story, another structure | v2.0.0 |
+  | Minor | A real addition: a new part, a new scene, a longer cut | v1.3.0 |
+  | Patch | A fix: the mix, a caption, a typo, a cue that landed early | v1.2.4 |
+
+- **Keep every version.** A new one goes beside the old ones; none is renamed over, replaced or deleted.
+- **An upload shows its version and date in the title and in the description**, always when it is
+  unlisted, because several versions of one film will sit side by side. Players cut long titles, so
+  both belong in the title's first 50 characters: `references/handover.md`.
+
 ## Changing a finished film
 
 Films get feedback, and feedback arrives as "add this", not "start over". Treat what the owner has
 approved as fixed, and prove it stayed fixed.
 
 - **A published file is never rendered over.** A new render is not byte for byte the same. A change is
-  a new cut with a new name and a new version label.
+  a new file with the next version number.
 - **A line said another way gets a new id**, and the old clip stays, so every older cut still comes
   out byte for byte (compare md5 before and after: mix, captions, words, root).
 - **Add by the music's phrases.** A new part is one or two phrases long, and the bed plays a phrase
