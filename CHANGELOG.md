@@ -10,6 +10,12 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.8 - 2026-12-15
+
+### Changed
+
+- `project-story-video`: names and versions are written down as a default. Files are `yyyy-mm-dd-<topic>-vMAJOR.MINOR.PATCH`, with ISO dates and dashes; major is a new direction, minor a real addition, patch a fix; every version is kept. An upload carries its version and date in the title, inside the first 50 characters where no player cuts them off, and in the description, always when it is unlisted. This replaces the `Version 2026-03-14b.` labels. No script changed.
+
 ## 3.3.7 - 2026-12-15
 
 ### Added
