@@ -10,6 +10,16 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.7 - 2026-12-15
+
+### Added
+
+- `project-story-video`: the gate measures that the music holds one level: its gain in the mix may move 0.5 dB over the film unless `film.json` asks for ducking. `timeline.py --stems` writes a third stem, `music.wav`, for it, and says in its output when ducking is on.
+
+### Changed
+
+- `project-story-video`: the music holds one level for the whole film instead of going down under every line and back up after it. The defaults are now `music.level` 0.12 and `music.duck` 0 (they were 0.36 and 0.75). A `film.json` that names both keys mixes as before; one that names neither gets the steady music the next time `timeline.py` runs. To keep an older film's mix, write `"level": 0.36, "duck": 0.75` into its `music` block. Ducking stays available for an owner who asks for it.
+
 ## 3.3.6 - 2026-12-09
 
 ### Added
