@@ -65,6 +65,7 @@ sfx = filmlib.suffix(film, cut)
 FPS, WIDTH, HEIGHT = film["fps"], film["width"], film["height"]
 BEAT, PHRASE = float(film["music"]["beat"]), float(film["music"]["phrase"])
 on_grid = lambda t, eps=1e-9: abs(t / BEAT - round(t / BEAT)) < eps
+on_phrase = lambda t, eps=1e-6: abs(t / PHRASE - round(t / PHRASE)) < eps   # a 9.6 s phrase (100 BPM) is not exact in floating point
 grid = "half seconds" if BEAT == 0.5 else f"multiples of {BEAT:g} s"
 out = filmlib.work_dir(HERE) / f"test-{cut}"
 out.mkdir(parents=True, exist_ok=True)
@@ -337,7 +338,7 @@ if bed is not None:
         step = np.abs(np.diff(bed[i_ - int(0.05 * SR):i_ + int(0.05 * SR)])).max(); ref = np.abs(np.diff(bed[i_ - SR:i_ - int(0.05 * SR)])).max()
         rows_s.append((t_, o_, n_, db(bed[i_ - SR // 2:i_]), db(bed[i_:i_ + SR // 2]), step / max(ref, 1e-9)))
 as_planned = len(spl) == len(joins) and all(max(abs(p - q) for p, q in zip(s_, j_)) < 1e-6 for s_, j_ in zip(spl, joins))
-check(as_planned and len(rows_s) == len(spl) and all(on_grid(t) and o % PHRASE == 0 and n_ % PHRASE == 0 for t, o, n_, *_ in rows_s) and all(r[5] <= 1.5 for r in rows_s),
+check(as_planned and len(rows_s) == len(spl) and all(on_grid(t) and on_phrase(o) and on_phrase(n_) for t, o, n_, *_ in rows_s) and all(r[5] <= 1.5 for r in rows_s),
       f"the music is spliced {len(spl)} time(s), each on a beat of the film and from one {PHRASE:g} s phrase boundary of the bed to another, with no step in the wave larger than the music's own: " +
       "; ".join(f"at {t:g} s (bed {o:g} to {n_:g} s) the bed is {a:.1f} dB in the half second before and {b:.1f} dB after{'' if duck_free(t) else ', under the voice'}, largest sample step {r_:.2f} times the second before's" for t, o, n_, a, b, r_ in rows_s)
       + ("" if bed is not None or not spl else "not measured, the bed as it sits in the mix is missing")

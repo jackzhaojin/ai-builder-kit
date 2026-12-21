@@ -46,7 +46,7 @@ print(f"{MUSIC['file']}: {len(x) / SR:.1f} s after a lead of {LEAD:g} s, {60 / B
 print("  from   level   (dB under the loudest bar)")
 for i, v in enumerate(lv):
     t = i * BAR
-    if t % PHRASE == 0:
+    if abs(t / PHRASE - round(t / PHRASE)) < 1e-6:     # a 9.6 s phrase (100 BPM) is not exact in floating point
         print(f"  ---- {t:5.1f} s: a phrase boundary, where a join may go")
     mark = ""
     if v < top - 50:
