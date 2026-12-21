@@ -10,6 +10,12 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.9 - 2026-12-21
+
+### Changed
+
+- `project-story-video`: the part that shows what ran and what is mocked up no longer opens on "Is it real?", which an owner who heard it in film after film called "too cheesy". `references/story.md` and `references/joins.md` now ask "Next question: what ran, and what's mocked up?", label the part "The proof" on the progress bar, and say to tell what ran and what is mocked up without the word "real". The examples (`assets/lines.example.json`, `assets/film.example.json`) and the `contents`, `two-cards` and `close` scenes say the same. No script changed.
+
 ## 3.3.8 - 2026-12-15
 
 ### Changed
