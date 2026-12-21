@@ -81,7 +81,7 @@ and the next part is an answer instead of a new topic:
 | Part | Its question |
 |---|---|
 | The demo | First question: how does it work? |
-| What was real | Fair question: is any of this real? |
+| The proof | Next question: what ran, and what's mocked up? |
 | How it is built | Next question: how is it built? |
 
 Rules that make these read as one family and not as three title cards:
@@ -103,7 +103,7 @@ Rules that make these read as one family and not as three title cards:
 ## The bar instead of a contents scene
 
 Keep the progress bar; drop the read-out list. Bring the bar up early (`bar.from`: the scene after the
-hook) with labels that explain themselves ("How it works", "Is it real?", "How it's built"), and let
+hook) with labels that explain themselves ("How it works", "The proof", "How it's built"), and let
 each question scene light its label. The viewer always knows where they are and how much is left, and
 no scene is spent saying so. A contents scene is still possible (`assets/scenes/contents.html`) for a
 film whose parts are not questions, such as a release with five unrelated features, but it is the

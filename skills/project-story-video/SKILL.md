@@ -35,7 +35,7 @@ points back here for the how.
 | **What** | So what is it? | 10 to 12 s | The name, and the solution in one to three sentences |
 | Parts | Where are we? | 3 s each | A part opens on the question it answers ("First question: how does it work?"), over the last frame of the scene before it; a progress bar names the parts and stays (films over two minutes, or fast ones) |
 | **Demo** | Show me | 25 to 75 s | The real thing, step by step, each step one line and one shot; then, in 10 to 15 s, why it matters |
-| **How** | Is this real? Will it hold? | 20 to 60 s | How it was built and proved: what is real, what was not, how it is tested, what failed or is untested |
+| **How** | What ran, and what is mocked up? Will it hold? | 20 to 60 s | How it was built and proved: what ran, what is mocked up, how it is tested, what failed or is untested |
 | Next | And then? | 0 to 25 s | Where to get it, or the plan, and at most one sentence of where it could go, said as a sketch |
 | Close | Who made this? | 10 s | The name, one line, the credit, where to find it |
 

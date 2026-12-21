@@ -89,7 +89,7 @@ For a film over two minutes, and any film that moves fast, the viewer needs to k
 Two things do it, and neither is a list read out loud.
 
 **A part opens on its question.** Three seconds: "First question: how does it work?" before the demo,
-"Fair question: is any of this real?" before the part on trust, "Next question: how is it built?"
+"Next question: what ran, and what's mocked up?" before the proof, "Next question: how is it built?"
 before the diagram. The question is the one the viewer has by then, so the part that follows is an
 answer and not a new topic. The scene opens on the last frame of the scene before it, which goes dark
 behind the words, so there is no cut into it. Three at the most; the hook, the why, the name and the
@@ -97,13 +97,13 @@ close need none. `joins.md` has the scene, the still and the rules that keep the
 
 **A progress bar names the parts** and stays to the close: each part as wide as it lasts, filling as
 the film plays, the current part's name bright. Bring it up with the scene after the hook
-(`bar.from`). Nobody reads its labels out, so they explain themselves: "How it works", "Is it real?",
+(`bar.from`). Nobody reads its labels out, so they explain themselves: "How it works", "The proof",
 "How it's built", not "Part 2". It is generated from the scene list (`roots.py`, the cut's `bar` in
 `film.json`), so a part cannot start at another second than its first scene, and the test measures
 its fill against the clock. It is not drawn over a scene that fills the frame with a light colour,
 and it is gone before the end card.
 
-A contents scene (up to nine seconds: "Here's what's coming. How it works. Is it real. ...", each part
+A contents scene (up to nine seconds: "Here's what's coming. How it works. The proof. ...", each part
 lit as it is named, `bar.named`) is still possible, for a film whose parts are not questions. It is
 the exception: it is the slowest stretch of a film, it tells the viewer the parts exist without
 joining them, and owners cut it.
@@ -131,10 +131,12 @@ as something just seen, not as a promise. In a 90 second film it is one line.
 ## How: built and proved
 
 Twenty to sixty seconds that a submission or a pitch needs and a teaser can cut to one line. It
-answers "is this all made up?" and "will it hold?".
+answers "what here is made up?" and "will it hold?".
 
-- **Ask the question out loud.** "Fair question: is any of this real?"
-- **Two cards: what is real, what is not.** What really ran, on what, where. If the users, the data
+- **Ask the question out loud, in plain words.** "Next question: what ran, and what's mocked up?" Not
+  "Is it real?": an owner who heard it in film after film called it "too cheesy" (2026-12-21). Name
+  the part "The proof", and say what ran and what is mocked up without the word "real".
+- **Two cards: what ran, what is mocked up.** What ran, on what, where. If the users, the data
   or the load were simulated or replayed, say so here, in type and in the voice, and say who or what
   played them, read from the run's own report and not from memory.
 - **How it was tested**, as counts with their units, and at least one thing that failed and what
@@ -199,8 +201,8 @@ Made up, for shape only. Ids are the scene names; times are for a 3:00 film.
 | `works` | 0:26 | First question: how does it work? |
 | `ask` ... `answer` | 0:29 | (the demo, four or five steps) |
 | `matters` | 1:20 | (why it matters, with proofs) |
-| `fair` | 1:35 | Fair question: is any of this real? |
-| `real` | 1:38 | The system is. The outage on screen was replayed from a recording. |
+| `fair` | 1:35 | Next question: what ran, and what's mocked up? |
+| `real` | 1:38 | The search ran on the full index. The outage on screen was replayed from a recording. |
 | `tests` | 1:50 | (how it was tested, what failed, what caught it) |
 | `how` | 2:07 | Next question: how is it built? |
 | `built` | 2:10 | (the diagram) |
