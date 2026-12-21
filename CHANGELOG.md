@@ -10,6 +10,12 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.10 - 2026-12-21
+
+### Fixed
+
+- `project-story-video`: with music whose phrase is not a whole number of seconds (9.6 s at 100 BPM), the gate (`test.py`) failed every music join as off a phrase boundary, and `bed.py` left some phrase boundaries out of its list: both compared `seconds % phrase == 0` in floating point, where `28.8 % 9.6` comes out a hair over zero. Both now allow a millionth of a phrase. Films whose phrases are whole seconds (8 s at 120 BPM) test as before.
+
 ## 3.3.9 - 2026-12-21
 
 ### Changed
