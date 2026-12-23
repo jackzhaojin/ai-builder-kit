@@ -374,7 +374,11 @@ if not absent:
     check(low[2] >= -DIP, f"the voice holds its level while the music plays: against the voice mixed with no music, a line is {max(0, usual - line_low[4]):.1f} dB down at the most (\"{line_low[0]}\") and a quarter of a second {max(0, -low[2]):.1f} dB"
           + ("" if low[2] >= -DIP else f", at {low[0]:.2f} s in \"{low[1]}\". THE MUSIC PULLS THE VOICE DOWN by more than {DIP:g} dB: something works on the two together (a limiter, a normaliser or a compressor over the mix)"
              + (". This film names music.level, the older mix, which has one limiter over both: name music.under instead" if OLDER else "")))
-    holds = [(k / SR, share([(k, k + q)])[1]) for k in range(0, n_ - q, q // 2)]
+    # where the voice is far over the music (a line over a breakdown) the codec's own noise is most of what is left of the
+    # music, so the measure needs a longer stretch to be steady: a second, from 12 dB over
+    energy = lambda k, z, w: up_to[k][z + w] - up_to[k][z]
+    span = lambda k: SR if energy("vv", k, q) > 16 * energy("mm", k, q) else q
+    holds = [(k / SR, share([(k, min(n_, k + span(k)))])[1]) for k in range(0, n_ - q, q // 2)]
     holds = [h for h in holds if h[1] is not None and db(m1[int(h[0] * SR):int(h[0] * SR) + q]) > db(m1) - 20]
     low, high = min(holds, key=lambda h: h[1]), max(holds, key=lambda h: h[1])
     steady = high[1] - low[1] <= DIP

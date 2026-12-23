@@ -126,7 +126,8 @@ draw(0);
 - A move can depend on where another one has got to: the claim fills by how many sheets have landed.
 - Any second can be drawn by itself, which is what a renderer that seeks needs. Keep no state between
   calls, no `Math.random` and no wall clock.
-- The setter matters: a seek may skip a timeline's callbacks (`onUpdate`), and it always sets the value.
+- Draw from a setter, as here, not from `onUpdate`: GSAP's `seek` leaves callbacks out unless it is told
+  not to, and a value it moves is always set. The setter is what the starting scenes were rendered with.
 - `along(from, bend, to, p)` in `evidence.html` is a curve between two places. Things that travel on curves
   read as going somewhere; things that slide on straight lines read as slides.
 

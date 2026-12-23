@@ -61,13 +61,17 @@ names another copy of the file, in an archive or a shared folder, to compare byt
 script meant to do. Every stretch of the film is so much of the voice as it is by itself plus so much of
 the music as it is by itself, and least squares finds the two amounts: 0 dB means as loud as by itself.
 So ducking, a sidechain, or a limiter or normaliser over the two shows as a dip wherever in the chain it
-was put, also in a mix made in another tool. The gate looks at a quarter of a second at a time and fails
-when either loses more than `mix.max_dip` (1 dB), naming the second. What each failure asks for:
+was put, also in a mix made in another tool. The gate looks at a quarter of a second at a time (a whole
+second of the music where the voice is far over it, so that a line over a breakdown is not a false alarm)
+and fails when either loses more than `mix.max_dip` (1 dB), naming the second. What it cannot see is what
+the voice's own limiter does to the voice, because it holds the film against the voice after that limiter:
+`timeline.py` prints how far it was pushed, and a person listens. What each failure asks for:
 
 | The gate says | Do |
 |---|---|
 | THE MUSIC PULLS THE VOICE DOWN, or THE VOICE PULLS THE MUSIC DOWN | Take out what works on the two together. If the film names `music.level`, it has the older mix: name `music.under` |
 | The music is too quiet to notice | Lower `music.under` (9 is the default). Past 14 dB the gate fails (`mix.max_margin`) |
+| Integrated loudness under the window, and `timeline.py` said the mix stopped short of `mix.lufs` | The voice speaks for a small part of the film (54% in the test that landed at -15.6 LUFS), or its peaks are high. Shorten the stretches with no voice. When they are meant, set `mix.window` to `[-16, -13.5]` and say so in the README: the film plays about a dB quieter than its neighbours. Raising `mix.lufs` does nothing here |
 | The music covers the words of a line | Raise `music.under` a dB or two for the whole film, or give that line a quieter part of the bed |
 
 A finished film that was approved with the older mix keeps it: say so with `mix.max_dip` and
