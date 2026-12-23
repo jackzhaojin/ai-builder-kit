@@ -10,6 +10,25 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.12 - 2026-12-23
+
+### Added
+
+- `project-story-video`: every scene is planned as a move before it has any words. `"motion"` in a cut says, for each scene, what moves in it and what a viewer with the sound off learns from that; `plan.py` names the scenes that have none.
+- `project-story-video`: a word budget. `plan.py` and the gate count the words each scene puts on screen, twelve at the most. The gate fails a scene over it when `film.json` names `"max_words"`, as the example now does, and only reports the count when it does not, so a finished film tests as before. `"wordy"` in a cut allows one scene more, with the reason.
+- `project-story-video`: the muted test. `scripts/muted.py` writes a sheet of stills for each scene with the captions and the progress bar cropped off, for someone who has not seen the script to say what happened. `references/testing.md` has how to run it and what to do with the answers.
+- `project-story-video`: `"captions": {"burn": false}` leaves the captions off the picture and in the `.srt`. `SKILL.md` says when to: a film shown with sound, or uploaded with its `.srt`. Burned in is still the default.
+- `project-story-video`: a new starting scene, `evidence.html`: four sheets fly along curves into a claim, one that does not count bounces off, and the claim lands on its bar of a chart, which grows.
+
+### Fixed
+
+- `project-story-video`: the check from 3.3.11 for one sound pulling the other down could fail a right mix where a line is spoken over a breakdown 20 dB or more under the rest of the bed. It now measures a longer stretch there. `references/testing.md` also says what to do when a film with little speech lands under the loudness window.
+
+### Changed
+
+- `project-story-video`: the method now puts the meaning in motion and the words in the voice, because an owner asked for "less words, more beautiful animations". `references/scenes.md` has eleven forms to reach for (a chart that builds, evidence into a claim, a flow, a map with a pulse, a count you can see, a camera move and more), when type may appear, and how to write a scene as a function of time so its moves hang on spoken words. `SKILL.md`, `story.md` and `joins.md` no longer ask for numbered sentences, titles with a line under them, or a question set in large type.
+- `project-story-video`: ten of the eleven starting scenes are drawn again around a move, with 2 to 10 words each where five of them had 40 or more. A film's own scenes are copies and do not change; copy a starting scene again only if you want the new one. `question.html` now pulls the last scene back into a strip of the film's parts instead of darkening it behind the question.
+
 ## 3.3.11 - 2026-12-23
 
 ### Added
@@ -23,7 +42,7 @@ The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor
 
 ### Changed
 
-- `project-story-video`: the music is set by how far it sits under the voice, `music.under`, 9 dB by default, measured on the film's own voice and bed. The old default (`music.level` 0.12) came out 15 to 18 dB under, which an owner called "way too quiet". A `film.json` that names `music.level` is mixed byte for byte as before, so finished films keep their mix, and the gate now says what is wrong with it. One that names neither key gets the new mix the next time `timeline.py` runs: to keep its old one, write `"level": 0.12, "duck": 0` into its `music` block. `mix.min_margin`, the floor for the hardest line, is now 5 dB (was 9): take a 9 out of a `film.json` that moves to `music.under`.
+- `project-story-video`: the music is set by how far it sits under the voice, `music.under`, 9 dB by default, measured on the film's own voice and bed. The old default (`music.level` 0.12) came out 15 to 18 dB under, which an owner called "way too quiet". A `film.json` that names `music.level` is mixed byte for byte as before, so finished films keep their mix. The gate does not go easy on it: a film copied from the old example (`"level": 0.12`) that passed before will most likely fail the two new checks when it is tested again. For a new cut, name `music.under`. For a finished film that was approved as it is, set `mix.max_dip` and `mix.max_margin` to what it measures. One that names neither key gets the new mix the next time `timeline.py` runs: to keep its old one, write `"level": 0.12, "duck": 0` into its `music` block. `mix.min_margin`, the floor for the hardest line, is now 5 dB (was 9): take a 9 out of a `film.json` that moves to `music.under`.
 
 ## 3.3.10 - 2026-12-21
 
