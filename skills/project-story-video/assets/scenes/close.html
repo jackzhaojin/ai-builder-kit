@@ -1,53 +1,60 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
-    #cl-lock { position: absolute; left: 0; top: 190px; width: 1920px; text-align: center; }
-    #cl-brand { display: inline-flex; align-items: center; gap: 44px; }
-    #cl-mark { width: 170px; height: 170px; }
-    .cl-name { display: inline-block; margin-right: 0.22em; font-weight: 900; font-size: 200px; line-height: 1; letter-spacing: -0.045em; opacity: 0; }
-    #cl-rule { position: absolute; left: 560px; top: 410px; width: 800px; height: 10px; background: #eb1000; transform-origin: 0 50%; }
-    #cl-tag { position: absolute; left: 0; top: 460px; width: 1920px; text-align: center; font-weight: 700; font-size: 80px; letter-spacing: -0.02em; }
-    .cl-p { display: inline-block; opacity: 0; margin: 0 18px; }
-    #cl-what { position: absolute; left: 0; top: 590px; width: 1920px; text-align: center; font-weight: 400; font-size: 42px; color: rgba(255, 255, 255, 0.72); opacity: 0; }
-    #cl-who { position: absolute; left: 0; top: 672px; width: 1920px; text-align: center; font-weight: 700; font-size: 48px; opacity: 0; }
-    #cl-who i { font-style: normal; color: #ff4b36; margin: 0 22px; }
-    #cl-note { position: absolute; left: 260px; top: 790px; width: 1400px; text-align: center; font-weight: 400; font-size: 30px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); opacity: 0; }
-    #cl-black { position: absolute; inset: 0; background: #000; opacity: 0; }
+    #cl-win { position: absolute; left: 730px; top: 90px; width: 460px; height: 300px; border-radius: 30px; background: #f1f1f1; }
+    .cl-d { position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: #5a5a5a; }
+    .cl-l { position: absolute; left: 775px; height: 16px; border-radius: 8px; background: #1a1a1a; transform-origin: left center; }
+    #cl-l0 { height: 34px; border-radius: 17px; background: #eb1000; }
+    #cl-name { position: absolute; left: 0; top: 420px; width: 1920px; text-align: center; }
+    .cl-n { display: inline-block; font-weight: 900; font-size: 200px; line-height: 1; letter-spacing: -0.045em; }
+    #cl-where { position: absolute; left: 0; top: 650px; width: 1920px; text-align: center; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; color: #ff4b36; }
+    #cl-who { position: absolute; left: 0; top: 742px; width: 1920px; text-align: center; font-weight: 600; font-size: 40px; color: rgba(255, 255, 255, 0.8); }
+    #cl-note { position: absolute; left: 0; top: 820px; width: 1920px; text-align: center; font-weight: 500; font-size: 30px; color: rgba(255, 255, 255, 0.64); }
+    #cl-black { position: absolute; inset: 0; background: #000; }
   </style>
-  <!-- THE CLOSE, about 11 s. The mark and the name, the idea in three beats, then the credit and one honest line about the
-       footage; the red rule draws on the music's last hit (7.0 s into this scene here) and the film goes to black
-       with the ring-out. This frame is also the cover image. The copy is a made-up example. -->
+  <!-- THE CLOSE, about 11 s, and the cover image.
+       MOVES: the opening's dots light, gather into one page, and become its lines, the red one first: the film again in three
+       seconds, on "Every log. One window. One answer." The name lands under it; the page beats once on the music's last
+       hit (7.0 s into this scene here), and the film goes to black with the ring-out.
+       MEANS: the whole idea, in the shapes the viewer has learned.
+       Eight words: the name, where to find it, who made it, and one honest label about the footage (what was replayed or
+       mocked up). A project with a mark of its own puts it in the place of the page. The copy is a made-up example. -->
   <div id="root" data-composition-id="close" data-width="1920" data-height="1080">
-    <div id="cl-lock">
-      <div id="cl-brand">
-        <!-- the project's mark: replace this square with it. A project with no logo deletes the svg and the line that
-             animates #cl-mark, and has the first part of the name there from the first frame instead (opacity 1 on both
-             ends of its fromTo), so the cut still does not land on an empty stage -->
-        <svg id="cl-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="7" fill="#eb1000" />
-        </svg>
-        <span><span id="cl-n1" class="cl-name" style="margin-right: 0">Har</span><span id="cl-n2" class="cl-name" style="margin-right: 0">bor</span></span>
-      </div>
+    <div id="cl-pic">
+      <div id="cl-win"></div>
+      <div id="cl-dots"></div>
+      <div id="cl-l0" class="cl-l" style="top: 134px; width: 330px"></div>
+      <div id="cl-l1" class="cl-l" style="top: 196px; width: 370px"></div>
+      <div id="cl-l2" class="cl-l" style="top: 238px; width: 340px"></div>
+      <div id="cl-l3" class="cl-l" style="top: 280px; width: 366px"></div>
+      <div id="cl-l4" class="cl-l" style="top: 322px; width: 240px"></div>
     </div>
-    <div id="cl-rule"></div>
-    <div id="cl-tag"><span id="cl-p1" class="cl-p">Every log.</span><span id="cl-p2" class="cl-p">One window.</span><span id="cl-p3" class="cl-p" style="color: #ff4b36">One answer.</span></div>
-    <div id="cl-what">What it is, in one plain line</div>
-    <div id="cl-who">Who made it<i>|</i>What it is for</div>
-    <div id="cl-note">One honest line about the footage: what ran, what was replayed or mocked up.</div>
+    <div id="cl-name"><span id="cl-n1" class="cl-n">Har</span><span id="cl-n2" class="cl-n">bor</span></div>
+    <div id="cl-where">harbor.example</div>
+    <div id="cl-who">Who made it</div>
+    <div id="cl-note">Outage replayed</div>
     <div id="cl-black" data-layout-ignore></div>
   </div>
   <script>
+    const dots = document.getElementById("cl-dots");
     const tl = gsap.timeline({ paused: true });
-    const blurIn = (id, t) => tl.fromTo(id, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power4.out" }, t);
-    // the mark is there from the first frame, so the cut never lands on an empty stage
-    tl.fromTo("#cl-mark", { scale: 0.6, opacity: 1, rotation: -12 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, 0.0);
     // word times of this scene's line minus the scene's start. Placeholders: replace them.
-    blurIn("#cl-n1", 0.38); blurIn("#cl-n2", 0.74);
-    blurIn("#cl-p1", 1.58); blurIn("#cl-p2", 2.37); blurIn("#cl-p3", 3.42);
-    tl.fromTo("#cl-what", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 4.6);
+    const NAME = [0.38, 0.74], EVERY = 1.58, WINDOW = 2.37, ANSWER = 3.42, HIT = 7.0;
+    for (let i = 0; i < 40; i++) {
+      const d = document.createElement("div"), c = i % 10, r = Math.floor(i / 10);
+      d.className = "cl-d"; d.id = "cl-d" + i; dots.appendChild(d);
+      gsap.set("#cl-d" + i, { x: 420 + c * 117, y: 110 + r * 76 });                                // spread out, as they were
+      tl.to("#cl-d" + i, { backgroundColor: "#ffffff", duration: 0.15 }, EVERY + c * 0.03);
+      tl.to("#cl-d" + i, { x: 775 + c * 38, y: 140 + r * 56, scale: 0.6, backgroundColor: "#9a9a9a", duration: 0.55, ease: "power3.inOut" }, WINDOW - 0.1 + r * 0.03);
+      tl.to("#cl-d" + i, { opacity: 0, duration: 0.2 }, ANSWER);
+    }
+    tl.fromTo("#cl-win", { opacity: 0, scale: 1.7 }, { opacity: 1, scale: 1, duration: 0.55, ease: "power3.inOut" }, WINDOW - 0.1);
+    [0, 1, 2, 3, 4].forEach((i) => tl.fromTo("#cl-l" + i, { opacity: 0, scaleX: 0.08 }, { opacity: 1, scaleX: 1, duration: 0.4, ease: "expo.out" }, ANSWER + 0.08 * i));
+    NAME.forEach((t, i) => tl.fromTo("#cl-n" + (i + 1), { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, t));
+    tl.fromTo("#cl-where", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 4.6);
     tl.fromTo("#cl-who", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 5.1);
-    tl.fromTo("#cl-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "expo.out" }, 7.0);
     tl.fromTo("#cl-note", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 5.6);
+    tl.fromTo("#cl-pic", { scale: 1, transformOrigin: "960px 240px" }, { scale: 1.09, duration: 0.09, ease: "power2.out", yoyo: true, repeat: 1 }, HIT);
     tl.fromTo("#cl-black", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.in" }, 10.15);
     window.__timelines["close"] = tl;
   </script>

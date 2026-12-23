@@ -19,7 +19,8 @@ description: >-
 A stranger gives a project film about ten seconds before deciding whether to keep watching, and has
 never seen the project. So the film answers their questions in the order they have them: why should I
 care, what is it, show me, and can I believe it. This skill is that order, the method that builds the
-film from real recordings, and the scripts that do the mechanical parts.
+film from real recordings and motion graphics, and the scripts that do the mechanical parts. The voice
+says the words; the picture shows what they mean, by moving.
 
 Everything about one film that is not code lives in one file, `film.json`, in the film's own folder.
 The scripts here hold no project data. A project that makes more than one film keeps its facts (where
@@ -32,12 +33,12 @@ points back here for the how.
 |---|---|---|---|
 | Hook | What is this? | 5 s | One image of the real thing and two or three facts of it, nothing explained |
 | **Why** | Why should I care? | 8 to 12 s | The problem as the viewer has it, then the "what if" that turns it around |
-| **What** | So what is it? | 10 to 12 s | The name, and the solution in one to three sentences |
-| Parts | Where are we? | 3 s each | A part opens on the question it answers ("First question: how does it work?"), over the last frame of the scene before it; a progress bar names the parts and stays (films over two minutes, or fast ones) |
+| **What** | So what is it? | 10 to 12 s | The name, and the solution in one to three spoken sentences over a picture of it working |
+| Parts | Where are we? | 3 s each | The voice opens a part on the question it answers ("First question: how does it work?") while the last frame of the scene before takes its place among the film's parts; a progress bar names the parts and stays (films over two minutes, or fast ones) |
 | **Demo** | Show me | 25 to 75 s | The real thing, step by step, each step one line and one shot; then, in 10 to 15 s, why it matters |
 | **How** | What ran, and what is mocked up? Will it hold? | 20 to 60 s | How it was built and proved: what ran, what is mocked up, how it is tested, what failed or is untested |
 | Next | And then? | 0 to 25 s | Where to get it, or the plan, and at most one sentence of where it could go, said as a sketch |
-| Close | Who made this? | 10 s | The name, one line, the credit, where to find it |
+| Close | Who made this? | 10 s | The name, the whole idea once more as a picture, the credit, where to find it |
 
 The four words in bold are the spine, and every film has all four. The others come and go with length:
 a 90 second film is hook, why, what, demo, one line of how, close; a two minute film adds a real "how";
@@ -52,8 +53,9 @@ What makes this order work, and what breaks it:
 - **The demo is real.** Real recordings of the real thing, nothing staged, nothing composited to look
   like one screen when it was two. Each line of the demo is about what is in its frame.
 - **"How" is where trust is won.** Say plainly what was real and what was not. If users, data or load
-  were simulated or replayed, say so on screen and in the voice. Show the honest limit: a count of what
-  went wrong, or what was not tested, reads better than "nothing failed", which nobody believes.
+  were simulated or replayed, the voice says so and a one-word label does too. Show the honest limit: a
+  count of what went wrong, or what was not tested, reads better than "nothing failed", which nobody
+  believes.
 - **A plan is not a promise and a sketch is not a product.** "If it is accepted", "maybe", "imagine",
   "not built yet": keep the owner's hedges on screen and in the voice.
 - **The parts are joined, not stacked.** A part opens on the question the viewer has by then, scenes
@@ -68,6 +70,30 @@ What makes this order work, and what breaks it:
 The order is the fixed part. The pictures are not: each project needs its own image of its problem and
 its own shots. `references/story.md` has each beat in detail, how the beats bend for a library or a
 tool with no single climax, a worked skeleton, and the wording traps.
+
+## The picture: something moves, and it means something
+
+One owner's words: "less words, more beautiful animations. images and animations tell much better story
+than words appearing at right timing".
+
+- **Say what moves before any word goes on screen.** Every scene gets two sentences in the cut's `motion`
+  in `film.json`: what moves, and what a viewer with the sound off learns from it. A fade, a slide-in or a
+  row that lights up is a way to show type, not an answer.
+- **Reach for a form that does what the line says**: a chart that builds, evidence that flies into a claim
+  and the claim onto its bar, a flow, a map with a pulse running through it, before and after, a count
+  shown as dots, one thing turning into another, a camera that pulls back, a wrong thing that bounces off
+  and falls.
+- **A shape or a colour means one thing for the whole film.** What the viewer learned in the problem needs
+  no label in the proof.
+- **Twelve words a scene at the most**: names, numbers, one-word labels. Type appears only as the thing the
+  motion is about, with it and never on its own. No headline and sentence on a scene, no list that explains
+  itself, no text card over the picture.
+- **The muted test** before the film is shown: someone who has not seen the script looks at stills with no
+  sound and no captions and says what happened in each scene. A scene they cannot tell gets another
+  picture, not another word.
+
+`references/scenes.md` has the forms, the word budget, how to write a scene as a function of time so its
+moves hang on spoken words, and twelve starting points.
 
 ## What you need
 
@@ -123,7 +149,8 @@ Plan first; it costs nothing and it tells the owner exactly what to record.
    beat grid, each line can be spoken in its scene (for a line with no voice yet: WRONG over 3.1 words
    a second, TO DO when it is tight; once a line has its clip only its real end counts, whatever the
    pace), the music covers the cut, the bar's parts exist, and it lists what is still to make. Work
-   until nothing is wrong and no line is tight. Leave `footage.shots` empty until recordings exist.
+   until nothing is wrong and no line is tight. It also lists the scenes with no `motion` yet and counts the
+   words each scene puts on screen. Leave `footage.shots` empty until recordings exist.
 3. Give the owner a recording list in the README: for each recording, what to do on screen, for how
    long, and which lines it serves. `references/recording.md` has what makes a recording usable.
 4. Set up the scenes you can from `assets/scenes/`, and stop before the voice: the owner reads the
@@ -137,9 +164,12 @@ Work in this order. The order matters because each step fixes something the next
    makes contact sheets: the whole recording coarsely, then every moment you may use, frame by frame.
    Find where each thing really is on screen, to the tenth of a second. Screens fade in: check a
    clip's first frames.
-2. **Write the script** in `audio/lines.json`, one line per scene, in the story's order. Check every
-   claim against its source before any voice is made. Read each new line beside its neighbours: the
-   same phrase three times in ten seconds is heard as a stutter. Then `scripts/plan.py`.
+2. **Write the script and the motion together.** The script goes in `audio/lines.json`, one line per scene,
+   in the story's order. For each line write the scene's `motion` in `film.json` at the same time: what
+   moves, and what it means. A line with no picture is usually a line to cut or join to its neighbour. Then
+   list what each shape and colour stands for. Check every claim against its source before any voice is
+   made. Read each new line beside its neighbours: the same phrase three times in ten seconds is heard as
+   a stutter. Then `scripts/plan.py`.
 3. **Music, once per project.** Bring a bed or make one (`scripts/music.py`). Find where its beats
    fall and set `music.lead` so they land on the grid, and learn its shape (`scripts/bed.py` prints it
    bar by bar: where it breaks down, where it drops, where it ends): the film is cut to it, and the
@@ -159,12 +189,13 @@ Work in this order. The order matters because each step fixes something the next
    Let the voice decide the lengths: voice first, measure, then lay out scenes.
 6. **Cut the footage.** Shots in `film.json` (`footage.shots`), then `scripts/cut.py [name ...]`.
    Speed-ups and crops are baked in. `scripts/clips.py` shows the first, middle and last frame of each.
-7. **Scenes.** One composition per line in `compositions/`, with every cue taken from the line's word
-   times minus the scene's start. `scripts/roots.py [cut]` writes `index.html` and, if the cut has a
-   `bar`, the progress bar. `references/scenes.md` has the patterns and the look rules; `assets/scenes/`
-   has eleven starting points. Then join them (`references/joins.md`): give the cut `seams` so scenes
-   leave softly, name the scenes that start on a hard cut, and open each part on its question over a
-   still of the scene before (`scripts/still.py`).
+7. **Scenes.** One composition per line in `compositions/`, built from its `motion`: the shapes and the
+   moves first, with every move landing on its word (the line's word times minus the scene's start), and
+   type last, only where a shape needs a name or a number. `scripts/roots.py [cut]` writes `index.html`
+   and, if the cut has a `bar`, the progress bar. `references/scenes.md` has the forms and the look rules;
+   `assets/scenes/` has twelve starting points. Then join them (`references/joins.md`): give the cut `seams` so scenes
+   leave softly, name the scenes that start on a hard cut, and open each part from a still of the scene
+   before (`scripts/still.py`).
 8. **Check, snapshot, render.** `hyperframes check --json` until there is no error and no warning in
    layout, contrast, runtime or craft. `hyperframes snapshot --at t1,t2,... --no-end -o <dir>` and look
    at every scene before rendering, and `hyperframes snapshot --review -o <dir>` for five frames across
@@ -177,12 +208,14 @@ Work in this order. The order matters because each step fixes something the next
    cut's mix, word times and captions again as it does (the same bytes when nothing changed, so it is
    safe on a finished cut). Name the cut: with none named, every script but the gate takes `main`. The
    second is the gate: frames, captions against the script and a
-   transcript, numbers against their sources, type sizes, loudness, whether the music can be heard, whether
+   transcript, numbers against their sources, type sizes, the words each scene puts on screen, loudness, whether the music can be heard, whether
    the voice and the music each hold their level while the other plays (measured on the finished sound), the
    music's joins, the render's sound against the mix on disk, cuts on the beat, a part's opening
    still against the frame before it, the progress bar against the clock, the file itself, and the
-   project's own checks. Then look at every sheet it writes. `references/testing.md` has what each
-   check tells you.
+   project's own checks. Then look at every sheet it writes. Then the muted test:
+   `scripts/muted.py renders/<name>.mp4` makes the stills, and someone who has not seen the script (a
+   person, or a fresh agent given only that folder) says what happened in each scene.
+   `references/testing.md` has what each check tells you.
 10. **Fix, render, test again.** Any fix means a new render, a new run and a new look. One clean pass
     with nothing found is the bar, for each cut.
 11. **The deeper pass**, before the film goes to its owner: `scripts/deep_frames.py`, `deep_audio.py`
@@ -198,22 +231,25 @@ Work in this order. The order matters because each step fixes something the next
 
 ## What makes it look right
 
-- **Captions own the bottom.** The caption pill sits low; keep every window above it. The 56 px under
-  it are the progress bar's.
+- **Captions own the bottom, when they are on the picture.** The caption pill sits low; keep every window
+  above it. The 56 px under it are the progress bar's. Burn them in for a film that will play muted in a
+  feed, or in a player with no captions of its own. Leave them off (`"captions": {"burn": false}`) when it
+  is shown with sound in a room, or uploaded where the `.srt` goes up beside it: words at the bottom pull
+  the eye off the motion. The `.srt` is written either way, and goes with the film.
 - **Windows on a dark stage.** Recordings read as screens when they sit in a frame on a dark ground: a
   phone in a bezel, a desktop or a terminal in a window.
 - **Crop to what the line is about**, never through a line of text.
-- **Show a speed-up as one**: a small note beside the window ("Ten minutes, 30x").
-- **Cuts on beats, moves across them.** Scene seams on the beat grid; text lands on its spoken word.
+- **Show a speed-up as one**: a small label beside the window ("30x").
+- **Cuts on beats, moves across them.** Scene seams on the beat grid; a move lands on the word that names it.
 - **Every seam has a cause.** A hard cut where the music hits or two scenes share a screen; a soft
   exit everywhere else; a carried picture where a part begins. One kind of seam thirty times over is
   a slide deck.
-- **On-screen text needs time**: about half a second plus 0.3 s a word. Captions stay 1.5 s or more:
+- **What type there is needs time**: about half a second plus 0.3 s a word. Captions stay 1.5 s or more:
   the timeline joins a short clause to its neighbour and halves a caption that is too wide, and a
   clause can be too short to stand alone and too wide once joined. When the timeline prints a short
   caption, change the words or the punctuation, not the rule.
 - **No empty stage.** A scene's first frame already has something on it, and nothing leaves half the
-  frame empty for seconds.
+  frame empty for seconds: when half of it empties, what is left moves to the middle.
 - **A voice line starts inside its scene**, a tenth of a second or more after the cut. A line that is
   the cut itself (two words shouted on a drop, in a scene too short for anything else) is named in
   the cut's `on_cut`.
@@ -227,7 +263,7 @@ Work in this order. The order matters because each step fixes something the next
   `music.duck` is only for an owner who asks for it.
 - **Enlarge once, when cutting**, never by stretching in the browser. Past about 2x it is soft.
 - **Nothing private on screen**: no key, token, account id, dashboard of an account, or home path.
-  Diagrams and log lines are set again in the film's own type, not shown as shrunk screenshots.
+  Diagrams are drawn again in the film's own shapes, not shown as shrunk screenshots.
 
 ## Names and versions
 

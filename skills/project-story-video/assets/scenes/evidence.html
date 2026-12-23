@@ -1,0 +1,87 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: #121212; overflow: hidden; }
+    #ev-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    #ev-svg text { font-family: "Inter", sans-serif; font-weight: 800; text-anchor: middle; }
+    .ev-n { font-size: 52px; letter-spacing: -0.03em; fill: #1a1a1a; }
+    .ev-l { font-size: 40px; letter-spacing: -0.015em; fill: rgba(255, 255, 255, 0.76); }
+    #ev-c text { font-size: 60px; letter-spacing: -0.03em; fill: #121212; }
+    #ev-two text { font-size: 60px; letter-spacing: -0.03em; fill: #ff4b36; }
+  </style>
+  <!-- WHY IT MATTERS, about 7 s. Where a number comes from, with nothing said about it on screen.
+       MOVES: four timed incidents fly along curves into one claim; a drill flies in too, bounces off and falls; the claim
+       flies on with the camera behind it, lands on its own bar of the chart, and the bar grows beside the product's.
+       MEANS: the big bar is made of four real cases, and the small one is what the product does to it.
+       Eleven words, all of them names and numbers. The whole scene is one function of time, draw(t): each move is a start
+       and a length, so it can hang on a spoken word, and any second can be drawn on its own. The copy is made up. -->
+  <div id="root" data-composition-id="evidence" data-width="1920" data-height="1080">
+    <svg id="ev-svg" viewBox="0 0 1920 1080">
+      <g id="ev-world">
+      <g id="ev-paths" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="4" stroke-linecap="round"></g>
+      <line x1="1200" y1="780" x2="1800" y2="780" stroke="rgba(255,255,255,0.3)" stroke-width="4" />
+      <rect id="ev-b1" x="1260" width="190" rx="10" fill="#f1f1f1" />
+      <rect id="ev-b2" x="1550" width="190" rx="4" fill="#eb1000" />
+      <text class="ev-l" x="1355" y="838">By hand</text>
+      <text class="ev-l" x="1645" y="838">Harbor</text>
+      <g id="ev-two"><text x="1645" y="744">2 s</text></g>
+      <!-- the sheets: an icon and one number each, drawn around their own middle -->
+      <g id="ev-s0"><rect x="-75" y="-85" width="150" height="170" rx="16" fill="#f1f1f1" /><use href="#ev-clock" /><text class="ev-n" y="62">41</text></g>
+      <g id="ev-s1"><rect x="-75" y="-85" width="150" height="170" rx="16" fill="#f1f1f1" /><use href="#ev-clock" /><text class="ev-n" y="62">38</text></g>
+      <g id="ev-s2"><rect x="-75" y="-85" width="150" height="170" rx="16" fill="#f1f1f1" /><use href="#ev-clock" /><text class="ev-n" y="62">52</text></g>
+      <g id="ev-s3"><rect x="-75" y="-85" width="150" height="170" rx="16" fill="#f1f1f1" /><use href="#ev-clock" /><text class="ev-n" y="62">49</text></g>
+      <!-- the one that does not count: hollow, and it has no number -->
+      <g id="ev-x"><rect x="-73" y="-83" width="146" height="166" rx="16" fill="#121212" stroke="#8f8f8f" stroke-width="4" stroke-dasharray="14 10" /><path d="M-28,-28 L28,28 M28,-28 L-28,28" stroke="#8f8f8f" stroke-width="10" stroke-linecap="round" /></g>
+      <!-- the claim: an empty shape until its evidence is in -->
+      <g id="ev-c"><rect id="ev-cr" x="-130" y="-56" width="260" height="112" rx="26" stroke-width="5" /><text id="ev-ct" y="21">45 min</text></g>
+      </g>
+      <defs><g id="ev-clock"><circle cy="-30" r="27" fill="none" stroke="#1a1a1a" stroke-width="7" /><path d="M0,-46 V-30 L12,-22" fill="none" stroke="#1a1a1a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" /></g></defs>
+    </svg>
+  </div>
+  <script>
+    // Every cue is a word time of this scene's line minus the scene's start. Placeholders: replace them.
+    const FLOW = 0.7, EACH = 0.32, DRILL = 1.5, FLY = 3.1, LAND = 3.8, OURS = 5.0, LENGTH = 7;
+    const part = (t, from, length) => Math.min(1, Math.max(0, (t - from) / length));      // how far a move has got, 0 to 1
+    const out = (p) => 1 - Math.pow(1 - p, 3), inOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+    const along = ([ax, ay], [bx, by], [cx, cy], p) => [(1 - p) * (1 - p) * ax + 2 * p * (1 - p) * bx + p * p * cx, (1 - p) * (1 - p) * ay + 2 * p * (1 - p) * by + p * p * cy];
+    const $ = (id) => document.getElementById("ev-" + id);
+    const put = (id, [x, y], scale = 1, turn = 0, seen = 1) => { $(id).setAttribute("transform", `translate(${x} ${y}) rotate(${turn}) scale(${scale})`); $(id).setAttribute("opacity", seen); };
+    const HOME = [[170, 160], [390, 260], [170, 420], [390, 520]], STRAY = [170, 680];     // where the sheets lie at first
+    const CLAIM = [830, 400], FOOT = 780, TALL = 470;                                     // the claim, and the bar it will stand on
+    const bend = ([x, y]) => [(x + CLAIM[0]) / 2 + 60, y < CLAIM[1] ? y - 90 : y + 90];
+    HOME.forEach((h) => {
+      const [bx, by] = bend(h), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", `M${h} Q${bx},${by} ${CLAIM}`); $("paths").appendChild(p);
+    });
+    function draw(t) {
+      let landed = 0;
+      HOME.forEach((h, i) => {
+        const p = part(t, FLOW + i * EACH, 0.9);
+        put("s" + i, along(h, bend(h), CLAIM, inOut(p)), 1 - 0.72 * inOut(p), 0, 1 - part(p, 0.9, 0.1));
+        if (p === 1) landed++;
+      });
+      $("paths").setAttribute("opacity", 1 - part(t, FLY, 0.3));
+      $("world").setAttribute("transform", `translate(${-540 * inOut(part(t, FLY, 1.1))} 0)`);      // the chart ends in the middle
+      // the drill reaches the claim, bounces off, falls and lies there
+      const go = inOut(part(t, DRILL, 0.75)), hit = [CLAIM[0] - 190, CLAIM[1] + 60], fall = Math.max(0, Math.min(1, (t - DRILL - 0.75) / 0.8));
+      put("x", fall ? [hit[0] - 170 * fall, hit[1] - 330 * fall + 690 * fall * fall] : along(STRAY, bend(STRAY), hit, go), 1 - 0.3 * go, -24 * go * (1 - fall) - 78 * fall, 1 - 0.55 * fall);
+      // the claim fills as its evidence arrives, flies to its bar, and rides up on it
+      const fly = inOut(part(t, FLY, LAND - FLY)), grow = out(part(t, LAND, 0.9)), high = Math.max(3, TALL * grow);
+      const knock = HOME.reduce((k, _, i) => k + Math.sin(Math.PI * part(t, FLOW + i * EACH + 0.86, 0.22)), 0);
+      put("c", fly < 1 ? along(CLAIM, [1130, 120], [1355, FOOT - 62], fly) : [1355, FOOT - high - 62], 1 + 0.07 * knock);
+      $("cr").setAttribute("fill", `rgba(241, 241, 241, ${landed / 4})`);
+      $("cr").setAttribute("stroke", landed ? "#f1f1f1" : "#6a6a6a");
+      $("ct").setAttribute("opacity", part(t, FLOW + 3 * EACH + 0.9, 0.15));
+      $("b1").setAttribute("y", FOOT - high); $("b1").setAttribute("height", high);
+      // the product's own bar: it is this small
+      const ours = 8 * out(part(t, OURS, 0.4));
+      $("b2").setAttribute("y", FOOT - ours); $("b2").setAttribute("height", ours);
+      put("two", [0, 24 * (1 - out(part(t, OURS, 0.4)))], 1, 0, part(t, OURS, 0.2));
+    }
+    // the timeline moves one thing, the clock, and the clock draws the scene. A setter, so that a seek draws too
+    const clock = { now: 0, set t(v) { this.now = v; draw(v); }, get t() { return this.now; } };
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(clock, { t: 0 }, { t: LENGTH, duration: LENGTH, ease: "none" }, 0);
+    draw(0);
+    window.__timelines["evidence"] = tl;
+  </script>
+</template>

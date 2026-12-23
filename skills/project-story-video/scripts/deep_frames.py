@@ -200,8 +200,8 @@ if BAR and bar_file:
 band = gray(mp4, WIDTH // 4, BAND_H // 4, extra=f"crop={WIDTH}:{BAND_H}:0:{BAND_TOP},")
 lit = (band > 110).mean(axis=(1, 2))            # type in the band, dim or lit
 white = (band > 225).mean(axis=(1, 2))          # words already spoken
-G = words["groups"]
-say("\n## Captions, measured on the frames")
+G = words["groups"] if film["captions"]["burn"] else []       # captions.burn false: the picture has none to measure
+say("\n## Captions, measured on the frames" + ("" if G else " (not on the picture: captions.burn is false)"))
 on = lit > 0.004
 runs, cur = [], None
 for i in range(n):

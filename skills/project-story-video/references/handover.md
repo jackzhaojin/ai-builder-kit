@@ -14,7 +14,7 @@
 | File | How | Why |
 |---|---|---|
 | The master | `renders/<name>.mp4` (the name has the date and the version), H.264 1920x1080 30 fps yuv420p, AAC, moov atom first | The file of record |
-| Captions | `cp captions<suffix>.srt renders/<name>.srt` | For players that take a sidecar |
+| Captions | `cp captions<suffix>.srt renders/<name>.srt` | For players that take a sidecar. With no captions on the picture (`captions.burn`) this file is the only place they are: upload it with the film |
 | Contact sheet | `python3 <skill>/scripts/sheet.py renders/<name>.mp4` | The whole film at a glance |
 | Cover | `ffmpeg -ss <a second of the end card> -i renders/<name>.mp4 -frames:v 1 -vf scale=1280:720:flags=lanczos -q:v 2 renders/<name>-cover.jpg` | A thumbnail; under 2 MB |
 | Phone copy | `ffmpeg -i renders/<name>.mp4 -vf scale=1280:720:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a copy -movflags +faststart renders/<name>-preview.mp4` | About 13 MB for three minutes; a master is often too large to send to a phone |

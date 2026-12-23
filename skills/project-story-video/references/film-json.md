@@ -29,6 +29,7 @@ too, and its default is used without a word.
 | `note` | A comment written into every root page | none |
 | `cuts` | The film's cuts, by name | required |
 | `checks` | Path, from the film folder, of the project's own test checks (see [What the test gate reads](#what-the-test-gate-reads)) | none |
+| `max_words` | The most words of its own type a scene may show, a number counted as one. Named here, the gate fails a scene over it; without the key `plan.py` and the gate count against 12 and only report. Start with 12 | 12, reported |
 | `work` | The folder, in the film folder, where the scripts keep what is not the film: stems, logs, sheets, test and deep-test reports. Keep it out of git | `.film` |
 
 ## cuts
@@ -42,6 +43,8 @@ and the deep scripts find the cut from the length of the file they are given.
 | `total` | The cut's length in seconds |
 | `at` | `{line id: second}`: when each line's first word starts. The lines of the cut are the lines of `audio/lines.json` whose id is here, in the file's order |
 | `scenes` | `[[composition id, start, duration], ...]` in order. Starts are on the beat grid |
+| `motion` | `{scene id: {"moves": "...", "means": "..."}}`: for every scene, what moves in it and what a viewer with the sound off learns from that. Written before the scene is built; `plan.py` names the scenes that have none, and `muted.py` puts it in the key of the muted test |
+| `wordy` | `[[scene id, words, why], ...]`: a scene that may show more words than `max_words`, how many, and the reason, which the gate prints |
 | `segs` | `[[from, to], ...]`: the sections of the music bed, in seconds of the bed, in the order they play. A section that does not start where the last one ended is a join (40 ms crossfade) |
 | `note` | A comment written into this cut's root page |
 | `under` | `music.under` for this cut only: a new cut can set its music without changing the older cuts in the file |
@@ -159,6 +162,7 @@ frame.
 | `max_chars` | A clause wider than this is split in two near its middle | 48 |
 | `min_show` | The least a caption stays on screen, in seconds | 1.5 |
 | `hold` | How long a caption stays after its last word when nothing follows at once | 0.45 |
+| `burn` | `false` leaves the captions off the picture: `roots.py` does not host them and the gate and the deeper pass do not look for them there. The `.srt` is written as always and goes up with the film. `true` for a film that plays muted in a feed or in a player with no captions of its own | `true` |
 | `band` | `[top, height]` in px of the strip the captions sit in, where the gate looks for each one in the picture | `[922, 96]` |
 
 A caption is one clause of a line, split at its punctuation. A clause that would be on screen under
@@ -190,5 +194,6 @@ CSS). Scenes carry their own styles; these are only what the generated pages nee
 | `numbers` | `{"1,204": "where it comes from"}`: every number that appears in the scenes' own type. A number on screen that is not here fails the gate |
 | `heard_as` | Regular expressions for differences between the script and a speech model's transcript that are spellings of the same sounds (`"'forty' heard as '40'"`). A difference passes only if one matches. Add one only for a difference that came up |
 | `never_say` | `[{"pattern": "...", "why": "...", "flags": "i"}]`: wordings that must not be in the scenes, the script or the root. The pattern is run over the raw files (everything under `compositions/`, so every cut's scenes and generated captions, `audio/lines.json`, and the `index.html` on disk, which is the root of the cut `roots.py` wrote last), comments and markup included, so write it for the wording and not for a word that a class name could hold |
+| `max_words`, each cut's `wordy` | How many words of its own type a scene may show ([top level](#top-level), [cuts](#cuts)) |
 | `min_type` | The smallest type size allowed in the scenes, the captions and the bar, in px (default 28) |
 | `checks` | The project's hook. The gate imports this file and calls `run(ctx)`; `ctx` has `here` (the film folder), `film` (this file, loaded), `cut`, `suffix` (what the cut's files carry, empty for the main cut), `mp4`, `out` (the folder the gate writes to), `words`, `lines`, `scenes`, `script`, and the functions `check(ok, text)` and `say(text)` |

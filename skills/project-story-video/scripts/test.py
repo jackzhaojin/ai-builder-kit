@@ -24,11 +24,14 @@ What it reads from film.json, beside what the build scripts already use (see ref
   never_say    [{"pattern": regular expression, "why": the check's text, "flags": "i" or ""}]: wordings that must
                not be in the compositions, audio/lines.json or index.html
   min_type     smallest type size in px (default 28) in the cut's scenes, the captions and the progress bar
+  max_words    the most words of its own type a scene may show; a cut's "wordy" allows a scene more, with the reason.
+               Without the key the count is only reported
   mix          min_margin: dB the voice must be over the music in every line (default 5); max_margin: dB the music may
                sit under the voice over the whole film before it is too quiet to hear (default 14); max_dip: dB either
                sound may lose to the other in any quarter of a second (default 1); window: [low, high] LUFS of the
                finished file (default [-15.0, -13.5]); true_peak: highest true peak in dBTP (default -1.0)
-  captions     band: [top, height] in px of the strip the captions sit in (default [922, 96] at 1080p)
+  captions     band: [top, height] in px of the strip the captions sit in (default [922, 96] at 1080p); burn: false
+               when they are not on the picture
   checks       the film's own checks, called after the sections below
   per cut      quiet: [[line before, line after, why]], the long gaps between two lines that are meant;
                line_scene: {line id: scene id} for a line that is not in the scene of its own name
@@ -39,7 +42,7 @@ if a check failed. What it cannot judge is said in the report: a person still lo
 """
 import sys
 sys.dont_write_bytecode = True
-import argparse, difflib, html.parser, importlib.util, json, pathlib, re, struct, subprocess, types
+import argparse, difflib, importlib.util, json, pathlib, re, struct, subprocess, types
 import numpy as np
 import film as filmlib
 
@@ -77,7 +80,6 @@ START = {sid: s for sid, s, _ in SC}
 LENGTH = {sid: d for sid, _, d in SC}
 words = json.loads((HERE / f"audio/words{sfx}.json").read_text())
 lines = json.loads((HERE / "audio/lines.json").read_text())
-strip = lambda text: re.sub(r"<!--.*?-->", "", text, flags=re.S)
 R, FAILS, SECTION = [], [], [0]
 
 
@@ -183,10 +185,14 @@ check(all(b[0] >= a[1] for a, b in zip(caps, caps[1:])), "no two captions overla
 # is each caption really in the picture? light pixels in the captions' band at the middle of each group
 BAND_TOP, BAND_H = film["captions"].get("band", [922, 96])
 lit = []
-for c in caps:
+BURN = film["captions"]["burn"]
+for c in caps if BURN else []:
     band = np.frombuffer(frame_bytes((c[0] + c[1]) / 2, f"crop={WIDTH}:{BAND_H}:0:{BAND_TOP},format=gray"), dtype=np.uint8)
     lit.append(float((band > 150).mean()))       # the caption's type, lit or still waiting to be spoken
-check(min(lit) > 0.004, f"each of the {len(caps)} captions is in the picture at its middle frame (light type in the caption band, full size: {min(lit) * 100:.1f}% of the band at the least, {max(lit) * 100:.1f}% at the most)")
+if not BURN:
+    held = re.search(r'data-composition-src="compositions/captions', (HERE / "index.html").read_text()) if (HERE / "index.html").exists() else None
+    check(not held, "the captions are not on the picture, as film.json asks (captions.burn false): the .srt carries them, so it goes wherever the film goes" + (". THE ROOT STILL HOLDS THEM: run the roots script, then render again" if held else ""))
+else: check(min(lit) > 0.004, f"each of the {len(caps)} captions is in the picture at its middle frame (light type in the caption band, full size: {min(lit) * 100:.1f}% of the band at the least, {max(lit) * 100:.1f}% at the most)")
 mono = out / "render16k.wav"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-ac", "1", "-ar", "16000", str(mono)], check=True)
 transcript = out / "transcript.json"
@@ -214,23 +220,16 @@ SOURCES = dict(film.get("numbers", {}))
 SOURCES.update(C.get("numbers", {}))
 
 
-class Text(html.parser.HTMLParser):
-    def __init__(self): super().__init__(); self.skip = 0; self.out = []
-    def handle_starttag(self, tag, attrs): self.skip += tag in ("style", "script")
-    def handle_endtag(self, tag): self.skip -= tag in ("style", "script")
-    def handle_data(self, d):
-        if not self.skip and d.strip(): self.out.append(" ".join(d.split()))
-
-
 def value(v):
     try: return float(v.replace(",", ""))
     except ValueError: return float("inf")
 
 
-shown, unknown = [], []
+shown, unknown, on_screen = [], [], {}
 for sid, _, _ in SC:
-    t = Text(); t.feed(strip((HERE / f"compositions/{sid}.html").read_text()))
-    for num in re.findall(r"\d[\d,.]*\d|\d", " ".join(t.out)):
+    page = (HERE / f"compositions/{sid}.html").read_text()
+    on_screen[sid] = filmlib.words_on(page)
+    for num in re.findall(r"\d[\d,.]*\d|\d", " ".join(filmlib.type_on(page))):
         num = num.rstrip(".,")
         shown.append(f"{sid}: {num}")
         if num not in SOURCES: unknown.append(f"{sid}: {num}")
@@ -260,7 +259,18 @@ sizes = sorted({v for p in own for v in px(p)})
 small = [f"{p.name} {v:g}" for p in own for v in sorted(set(px(p))) if v < MIN_TYPE]
 check(bool(sizes) and sizes[0] >= MIN_TYPE, f"the film's own type is never under {MIN_TYPE:g} px at {HEIGHT}p (sizes used: {', '.join(f'{v:g}' for v in sizes)}; captions {', '.join(f'{v:g}' for v in sorted(set(px(cap_file))))})"
       + (f"; under it: {', '.join(small)}" if small else ""))
+# the voice carries the words: a scene shows names, numbers and one-word labels, and something moves
+limit = {sid: filmlib.word_limit(film, cut, sid) for sid in on_screen}
+wordy = [f"{sid} {k} (at most {limit[sid]})" for sid, k in on_screen.items() if k > limit[sid]]
+allowed = [f"{sid} up to {n}: {why}" for sid, n, why in C.get("wordy", [])]
+told = (f"the words of its own type a scene puts on screen, {film.get('max_words', filmlib.MAX_WORDS)} at the most: the highest is {max(on_screen.values())} (\"{max(on_screen, key=on_screen.get)}\"), {sum(on_screen.values())} in all"
+        + (f"; allowed more in this cut: {'; '.join(allowed)}" if allowed else "") + (f". TOO MANY WORDS: {', '.join(wordy)}. The voice says them: show the thing, and let it move" if wordy else ""))
+if "max_words" in film:
+    check(not wordy, told)
+else:
+    say(f"- NOTE: {told}. Only a check when film.json names \"max_words\"")
 say("- TO LOOK AT: the full-size frame of every scene, for text that is soft, cut or too small")
+say("- TO DO: the muted test (muted.py): someone who has not seen the script says what happened in each scene from stills with no sound and no captions")
 
 # ---------------------------------------------------------------- audio
 section("Audio (measured: nobody has listened)")

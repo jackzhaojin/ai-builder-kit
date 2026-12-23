@@ -63,7 +63,8 @@ bed's own sections played in a new order: `segs` lists them as `[from, to]` seco
    part by the phrases added, add the new lines' starts and the new scenes, and extend `segs`.
 4. Work the starts back from each seam: a line's last caption needs its 1.5 s and must be gone before
    the next cut (last word + 0.45 s before the seam).
-5. Build the new scenes. Cut new shots by name (`cut.py <name>`), never all of them again.
+5. Build the new scenes, each from a `motion` of its own, with the shapes and colours the film already
+   uses. Cut new shots by name (`cut.py <name>`), never all of them again.
 6. Run `timeline.py` and `roots.py` for **every older cut** and compare md5 with before: mix, words,
    captions and root must be unchanged.
 7. Render the new cut to its own file, test it, and put the main cut's root back.

@@ -30,6 +30,8 @@ with "blur" px of blur), so the stage is never cut from full to nearly empty; th
            screen as the one before it, a scene that opens on the last frame of the one before it (still.py)
 Without "seams" every seam is a hard cut, and the root is the same bytes as before.
 
+"captions": {"burn": false} leaves the captions off the picture: the .srt that timeline.py writes carries them.
+
   --bare   write the root with the scenes only: no captions, no progress bar, no sound, no soft seams. still.py uses it
            to take a scene's frame with nothing over it. Run roots.py again without it before a check or a render.
 """
@@ -92,7 +94,7 @@ def leaving(scenes, seams):
     return [(sid, start + dur - out, out, blur) for (sid, start, dur), (nxt, _, _) in zip(scenes, scenes[1:]) if nxt not in cut and dur > 2 * out]
 
 
-def root(look, w, h, total, scenes, suffix, notes, bar=None, seams=None, bare=False):
+def root(look, w, h, total, scenes, suffix, notes, bar=None, seams=None, bare=False, burn=True):
     rows = [f'''      <div id="{sid}" class="clip" data-composition-id="{sid}" data-composition-src="compositions/{sid}.html"
         data-start="{start:g}" data-duration="{dur:g}" data-track-index="1" data-track-kind="graphics" data-width="{w}" data-height="{h}" style="z-index: 1"></div>'''
             for sid, start, dur in scenes]
@@ -101,9 +103,9 @@ def root(look, w, h, total, scenes, suffix, notes, bar=None, seams=None, bare=Fa
         data-start="{bar[1]:g}" data-duration="{bar[2] - bar[1]:g}" data-track-index="2" data-track-kind="graphics" data-width="{w}" data-height="{h}" style="z-index: 5"></div>''')
     cid = "captions" + suffix.replace("-", "")
     note = "\n         ".join(n for n in notes if n) or "Written by roots.py from film.json."
-    over = "" if bare else f'''
+    over = "" if bare else ("" if not burn else f'''
       <div id="{cid}" class="clip" data-composition-id="{cid}" data-composition-src="compositions/captions{suffix}.html"
-        data-start="0" data-duration="{total:g}" data-track-index="3" data-track-kind="captions" data-width="{w}" data-height="{h}" style="z-index: 10"></div>
+        data-start="0" data-duration="{total:g}" data-track-index="3" data-track-kind="captions" data-width="{w}" data-height="{h}" style="z-index: 10"></div>''') + f'''
       <audio id="mix" class="clip" src="assets/mix{suffix}.wav" data-start="0" data-duration="{total:g}" data-track-index="5" data-volume="1"></audio>'''
     soft = [] if bare else leaving(scenes, seams)
     if soft:      # each scene named leaves before the next one starts: the root's own timeline moves the scene's host
@@ -197,7 +199,7 @@ if __name__ == "__main__":
     scenes, w, h = film.scenes(f, cut), f["width"], f["height"]
     bare = "--bare" in film.args()
     bar = progress(here, f["look"], w, h, cut, c["total"], scenes, c["bar"]) if c.get("bar") and not bare else None
-    (here / "index.html").write_text(root(f["look"], w, h, c["total"], scenes, film.suffix(f, cut), [c.get("note", ""), f["note"]], bar, c.get("seams"), bare))
+    (here / "index.html").write_text(root(f["look"], w, h, c["total"], scenes, film.suffix(f, cut), [c.get("note", ""), f["note"]], bar, c.get("seams"), bare, f["captions"]["burn"]))
     soft = [] if bare else leaving(scenes, c.get("seams"))
     print(f"wrote index.html: cut {cut}, {c['total']:g} s, {len(scenes)} scenes" + (f", and compositions/{bar[3]}" if bar else "")
-          + (f"; {len(soft)} soft seams, {len(scenes) - 1 - len(soft)} hard cuts" if soft else "") + (" (bare: scenes only)" if bare else ""))
+          + (f"; {len(soft)} soft seams, {len(scenes) - 1 - len(soft)} hard cuts" if soft else "") + (" (bare: scenes only)" if bare else "" if f["captions"]["burn"] else "; no captions on the picture (captions.burn)"))

@@ -11,12 +11,13 @@ Reads film.json and audio/lines.json and says, for the cut: whether its scenes t
 beat grid; whether every line has a scene and starts inside it; how fast each line would have to be spoken to end
 half a second before its scene does (the voice speaks about 2.9 words a second; once it exists, a clip's own length
 is used, and once the timeline script has run, the line's real end); whether the music's sections cover the cut and
-join on phrase boundaries; whether the progress bar's parts name scenes of the cut; and what is still missing
-(scenes, clips, footage, the music bed).
+join on phrase boundaries; whether the progress bar's parts name scenes of the cut; what is still missing (scenes,
+clips, footage, the music bed); and, for the picture, whether every scene says what moves in it and what that means
+(the cut's "motion") and how many words each scene puts on screen, against "max_words" (12).
 
 Prints WRONG for what cannot work as written (a line that would need more than 3.1 words a second, scenes that do not
-tile the cut) and exits 1; prints TO DO for what is tight (a line over 2.9) or still to make, and exits 0. It needs no
-key and calls nothing.
+tile the cut) and exits 1; prints TO DO for what is tight (a line over 2.9), over the words a scene may show, or still to
+make, and exits 0. It needs no key and calls nothing.
 """
 import sys
 sys.dont_write_bytecode = True
@@ -130,6 +131,21 @@ if bar:
     if bar.get("named") and len(bar["named"]) != len(firsts) - 1:
         todo.append(f"the bar's \"named\" has {len(bar['named'])} times for {len(firsts) - 1} parts after the first")
 
+# the picture: every scene says what moves and what that means, before it has any words; and its words are few
+motion = C.get("motion", {})
+unplanned = [sid for sid in ids if not all(str((motion.get(sid) or {}).get(k, "")).strip() for k in ("moves", "means"))]
+if unplanned:
+    todo.append("what moves, and what does it mean? Not said in the cut's \"motion\" for: " + ", ".join(unplanned) + " (scenes.md, \"Plan the motion first\")")
+strangers = [sid for sid in list(motion) + [w[0] for w in C.get("wordy", [])] if sid not in where]
+if strangers:
+    errors.append("\"motion\" or \"wordy\" names scenes the cut does not have: " + ", ".join(strangers))
+on_screen = {sid: film.words_on((HERE / f"compositions/{sid}.html").read_text()) for sid in ids if (HERE / f"compositions/{sid}.html").exists()}
+over = [f"{sid} {k} (at most {film.word_limit(FILM, CUT, sid)})" for sid, k in on_screen.items() if k > film.word_limit(FILM, CUT, sid)]
+if over:
+    todo.append("too many words on screen: " + ", ".join(over) + ". The voice says the words: show names, numbers and one-word labels, and let something move")
+if on_screen and "max_words" not in FILM:
+    todo.append("film.json has no \"max_words\", so the gate only reports the words on screen: name it (12) and it holds the film to it")
+
 # what is still to make
 no_scene = [sid for sid in ids if not (HERE / f"compositions/{sid}.html").exists()]
 if no_scene: todo.append("no scene yet in compositions/ for: " + ", ".join(no_scene))
@@ -146,13 +162,13 @@ if not (HERE / f"assets/mix{SFX}.wav").exists(): todo.append(f"no mix yet (timel
 
 words_all = sum(r[4] for r in rows)
 print(f"cut {CUT}: {total:g} s, {len(SC)} scenes, {len(rows)} lines, {words_all} words ({words_all / total:.2f} a second over the whole cut)\n")
-print("| scene | from | length | line | words | pace needed (words/s) | length is |")
-print("|---|---|---|---|---|---|---|")
+print("| scene | from | length | line | words | pace needed (words/s) | length is | words on screen |")
+print("|---|---|---|---|---|---|---|---|")
 by_scene = {}
 for r in rows: by_scene.setdefault(r[0], []).append(r)
 for sid, start, dur in SC:
     for k, r in enumerate(by_scene.get(sid, [(sid, start, dur, "(no line)", 0, 0, "")])):
-        print(f"| {sid if k == 0 else ''} | {start:g} s | {dur:g} s | {r[3]} | {r[4] or ''} | {f'{r[5]:.2f}' if r[4] else ''} | {r[6]} |")
+        print(f"| {sid if k == 0 else ''} | {start:g} s | {dur:g} s | {r[3]} | {r[4] or ''} | {f'{r[5]:.2f}' if r[4] else ''} | {r[6]} | {on_screen.get(sid, '') if k == 0 else ''} |")
 print()
 for e in errors: print("WRONG:", e)
 for t in todo: print("TO DO:", t)

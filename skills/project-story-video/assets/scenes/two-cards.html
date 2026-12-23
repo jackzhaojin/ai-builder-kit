@@ -1,51 +1,50 @@
 <template>
   <style>
     #root { position: absolute; inset: 0; background: #121212; font-family: "Inter", sans-serif; color: #fff; overflow: hidden; }
-    .rl-panel { position: absolute; top: 80px; width: 840px; height: 690px; border-radius: 28px; padding: 44px 52px; opacity: 0; }
-    #rl-a { left: 90px; background: #1d1d1d; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
-    #rl-b { left: 990px; background: #1d1d1d; box-shadow: 0 0 0 2px rgba(255, 75, 54, 0.55); }
-    .rl-tag { display: inline-block; padding: 8px 20px 10px; border-radius: 10px; font-weight: 800; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; }
-    #rl-a .rl-tag { background: #ffffff; color: #121212; }
-    #rl-b .rl-tag { background: #eb1000; color: #ffffff; }
-    .rl-h { margin: 18px 0 0; font-weight: 900; font-size: 92px; line-height: 1; letter-spacing: -0.04em; }
-    .rl-row { margin-top: 34px; opacity: 0; }
-    .rl-row b { display: block; font-weight: 800; font-size: 46px; line-height: 1.1; letter-spacing: -0.02em; }
-    .rl-row span { display: block; margin-top: 6px; font-weight: 400; font-size: 32px; line-height: 1.25; color: rgba(255, 255, 255, 0.72); }
-    #rl-sum { position: absolute; left: 0; top: 800px; width: 1920px; text-align: center; font-weight: 700; font-size: 60px; letter-spacing: -0.02em; opacity: 0; }
-    #rl-sum i { font-style: normal; color: #ff4b36; }
+    .rl-tray { position: absolute; top: 110px; width: 800px; height: 730px; border-radius: 34px; opacity: 0; }
+    #rl-a { left: 100px; background: #1d1d1d; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5); }
+    #rl-b { left: 1020px; border: 4px dashed #ff4b36; }
+    .rl-tag { position: absolute; left: 48px; top: 34px; font-weight: 900; font-size: 80px; line-height: 1; letter-spacing: -0.035em; }
+    #rl-b .rl-tag { color: #ff4b36; }
+    .rl-p { position: absolute; left: 0; top: 0; width: 330px; height: 220px; }
+    .rl-f { position: absolute; inset: 0; border-radius: 24px; background: #f1f1f1; }
+    .rl-g { position: absolute; inset: 0; border-radius: 24px; border: 4px dashed #8f8f8f; opacity: 0; }
+    .rl-p svg { position: absolute; left: 34px; top: 30px; width: 84px; height: 84px; fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+    .rl-p span { position: absolute; left: 32px; bottom: 26px; font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -0.02em; }
+    .rl-p { color: #1a1a1a; }
   </style>
-  <!-- HOW: WHAT RAN, WHAT IS MOCKED UP, about 11.5 s (two voice lines in one scene: name the second in the cut's line_scene).
-       Two cards, each row with its fact from the run's own report. The first card holds the middle until the second
-       arrives. Say on screen and in the voice what was simulated, replayed or made up. The copy is a made-up example. -->
+  <!-- HOW: WHAT RAN, WHAT IS MOCKED UP, about 8 s.
+       MOVES: the six pieces of the demo lie together as one system; three stay solid in one tray, three go hollow in the
+       other.
+       MEANS: solid ran, hollow was replayed or made up. Use solid and hollow for the same two things in every other scene.
+       Eight words. Say it in the voice too: a mocked up part is named out loud, not only drawn. The copy is made up. -->
   <div id="root" data-composition-id="two-cards" data-width="1920" data-height="1080">
-    <div id="rl-a" class="rl-panel">
-      <span class="rl-tag">Ran</span>
-      <div class="rl-h">The system</div>
-      <div id="rl-a1" class="rl-row"><b>The full index</b><span>40 services, 12 million lines</span></div>
-      <div id="rl-a2" class="rl-row"><b>The search</b><span>the same build that is in the repo</span></div>
-      <div id="rl-a3" class="rl-row"><b>Running where you saw it</b><span>one laptop, no cluster</span></div>
-    </div>
-    <div id="rl-b" class="rl-panel">
-      <span class="rl-tag">Replayed</span>
-      <div class="rl-h">The outage</div>
-      <div id="rl-b1" class="rl-row"><b>The incident</b><span>recorded last spring, played back</span></div>
-      <div id="rl-b2" class="rl-row"><b>The traffic</b><span>replayed at its real pace</span></div>
-      <div id="rl-b3" class="rl-row"><b>The names in it</b><span>made up</span></div>
-    </div>
-    <div id="rl-sum">The outage was a recording. <i>The search ran.</i></div>
+    <div id="rl-a" class="rl-tray"><div class="rl-tag">Ran</div></div>
+    <div id="rl-b" class="rl-tray"><div class="rl-tag">Replayed</div></div>
+    <div id="rl-p0" class="rl-p"><div class="rl-f"></div><svg viewBox="0 0 84 84"><ellipse cx="42" cy="16" rx="30" ry="11" /><path d="M12 16 V66 C12 80 72 80 72 66 V16 M12 41 C12 55 72 55 72 41" /></svg><span>Index</span></div>
+    <div id="rl-p1" class="rl-p"><div class="rl-f"></div><div class="rl-g"></div><svg viewBox="0 0 84 84"><path d="M46 6 L14 48 H40 L36 78 L70 34 H44 Z" /></svg><span>Outage</span></div>
+    <div id="rl-p2" class="rl-p"><div class="rl-f"></div><svg viewBox="0 0 84 84"><circle cx="36" cy="36" r="25" /><path d="M55 55 L77 77" /></svg><span>Search</span></div>
+    <div id="rl-p3" class="rl-p"><div class="rl-f"></div><div class="rl-g"></div><svg viewBox="0 0 84 84"><path d="M6 26 H74 L58 10 M78 58 H10 L26 74" /></svg><span>Traffic</span></div>
+    <div id="rl-p4" class="rl-p"><div class="rl-f"></div><svg viewBox="0 0 84 84"><rect x="14" y="14" width="56" height="40" rx="5" /><path d="M4 70 H80" /></svg><span>Laptop</span></div>
+    <div id="rl-p5" class="rl-p"><div class="rl-f"></div><div class="rl-g"></div><svg viewBox="0 0 84 84"><circle cx="42" cy="26" r="17" /><path d="M10 78 C10 48 74 48 74 78" /></svg><span>Names</span></div>
   </div>
   <script>
-    const tl = gsap.timeline({ paused: true });
-    const rise = (id, t) => tl.fromTo(id, { opacity: 0, y: 26, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "expo.out" }, t);
     // Every cue is a word time of this scene's line(s) minus the scene's start. Placeholders: replace them.
-    // the first card is there from the first frame, so the cut never lands on an empty stage
-    tl.fromTo("#rl-a", { opacity: 1, x: 450, scale: 1.12 }, { opacity: 1, x: 450, scale: 1.06, duration: 0.5, ease: "expo.out" }, 0.0);
-    // it holds the middle while what ran is told; when the voice turns to what is not, it makes room
-    tl.to("#rl-a", { x: 0, scale: 1, duration: 0.45, ease: "power3.inOut" }, 5.85);
-    rise("#rl-a1", 1.9); rise("#rl-a2", 2.7); rise("#rl-a3", 4.2);
-    tl.fromTo("#rl-b", { opacity: 0, x: 80 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 6.05);
-    rise("#rl-b1", 6.5); rise("#rl-b2", 7.2); rise("#rl-b3", 7.9);
-    tl.fromTo("#rl-sum", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 8.7);
+    const RAN = 1.2, MOCKED = 4.2;
+    const heap = (i) => [430 + (i % 3) * 365, 220 + Math.floor(i / 3) * 255];                    // together, as one thing
+    const tray = (left, n) => (n < 2 ? [left + 45 + n * 380, 260] : [left + 45, 520]);          // two, then one under them
+    const tl = gsap.timeline({ paused: true });
+    for (let i = 0; i < 6; i++) gsap.set("#rl-p" + i, { x: heap(i)[0], y: heap(i)[1] });
+    tl.fromTo("#rl-a", { opacity: 0 }, { opacity: 1, duration: 0.3 }, RAN);
+    [0, 2, 4].forEach((i, n) => tl.to("#rl-p" + i, { x: tray(100, n)[0], y: tray(100, n)[1], duration: 0.7, ease: "power3.inOut" }, RAN + n * 0.14));
+    // the other three step aside whole. When the voice gets to them they lose their body, and their tray closes round them
+    [1, 3, 5].forEach((i, n) => {
+      tl.to("#rl-p" + i, { x: tray(1020, n)[0], y: tray(1020, n)[1], duration: 0.7, ease: "power3.inOut" }, RAN + 0.1 + n * 0.14);
+      tl.to("#rl-p" + i + " .rl-f", { opacity: 0, duration: 0.3 }, MOCKED + n * 0.1);
+      tl.to("#rl-p" + i + " .rl-g", { opacity: 1, duration: 0.3 }, MOCKED + n * 0.1);
+      tl.to("#rl-p" + i, { color: "#ffffff", duration: 0.3 }, MOCKED + n * 0.1);
+    });
+    tl.fromTo("#rl-b", { opacity: 0 }, { opacity: 1, duration: 0.3 }, MOCKED + 0.3);
     window.__timelines["two-cards"] = tl;
   </script>
 </template>

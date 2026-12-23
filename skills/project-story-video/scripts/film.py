@@ -3,8 +3,10 @@
 Every script in this folder imports this module and nothing project-specific lives in the scripts. The film folder
 is the current directory, or the directory given with --film DIR. See references/film-json.md for every key.
 """
+import html.parser
 import json
 import pathlib
+import re
 import sys
 
 
@@ -29,7 +31,7 @@ def load(here=None):
     film.setdefault("width", 1920)
     film.setdefault("height", 1080)
     film.setdefault("captions", {})
-    for k, v in (("max_chars", 48), ("min_show", 1.5), ("hold", 0.45)):
+    for k, v in (("max_chars", 48), ("min_show", 1.5), ("hold", 0.45), ("burn", True)):
         film["captions"].setdefault(k, v)
     film.setdefault("mix", {})
     for k, v in (("lufs", -13.8), ("ceil", 0.79)):
@@ -99,6 +101,34 @@ def older_mix(film, cut):
 def suffix(film, cut):
     """Every file written for a cut but the main one carries this suffix: mix-180.wav, words-180.json, ..."""
     return "" if cut == film["main"] else f"-{cut}"
+
+
+class _Type(html.parser.HTMLParser):
+    def __init__(self): super().__init__(); self.skip = 0; self.out = []
+    def handle_starttag(self, tag, attrs): self.skip += tag in ("style", "script")
+    def handle_endtag(self, tag): self.skip -= tag in ("style", "script")
+    def handle_data(self, d):
+        if not self.skip and d.strip(): self.out.append(" ".join(d.split()))
+
+
+def type_on(page):
+    """The pieces of type in a scene's page (its HTML text), in order. Type that its script writes, or that is part of a
+    recording or a picture, is not in the page and not seen here."""
+    t = _Type(); t.feed(re.sub(r"<!--.*?-->", "", page, flags=re.S))
+    return t.out
+
+
+MAX_WORDS = 12      # words of its own type a scene shows, when film.json does not say
+
+
+def words_on(page):
+    """How many words a scene's page puts on screen, a number counted as one."""
+    return sum(bool(re.search(r"\w", w)) for piece in type_on(page) for w in piece.split())
+
+
+def word_limit(film, cut, sid):
+    """The most words a scene may show: "max_words", or the scene's own number in the cut's "wordy" ([[scene, words, why], ...])."""
+    return next((int(n) for s, n, _ in film["cuts"][cut].get("wordy", []) if s == sid), int(film.get("max_words", MAX_WORDS)))
 
 
 def scenes(film, cut):

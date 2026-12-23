@@ -75,8 +75,9 @@ three frames of entrance or make the seam an honest hard cut.
 
 ## A part opens on its question
 
-The viewer has a question at each turn of the story (`story.md`). Say it for them, in three seconds,
-and the next part is an answer instead of a new topic:
+The viewer has a question at each turn of the story (`story.md`). The voice says it for them, in three
+seconds, and the next part is an answer instead of a new topic. The picture does not write the question
+out. It shows where in the film the answer is:
 
 | Part | Its question |
 |---|---|
@@ -86,15 +87,17 @@ and the next part is an answer instead of a new topic:
 
 Rules that make these read as one family and not as three title cards:
 
-- **The same shape each time**: a two-word kicker, the question in the film's largest type, the last
-  word in the accent colour, each word arriving as it is spoken. `assets/scenes/question.html`.
-- **No cut into it.** The scene opens on a still of the scene before, which goes dark and soft behind
-  the words: `python3 scripts/still.py <scene before> [cut]` writes `assets/stills/<scene>-end.png`
+- **The same move each time**: the last frame pulls back and takes its place in a strip of the film's
+  parts, the next part's frame lights on the word that names it, and the camera goes in. One word a part,
+  the same as on the progress bar. `assets/scenes/question.html`. A film with a map or a chart that runs
+  through it can use that instead: pull back from the place just told, go in on the next.
+- **No cut into it.** The scene opens on a still of the scene before, whole, and then moves it:
+  `python3 scripts/still.py <scene before> [cut]` writes `assets/stills/<scene>-end.png`
   from a root with no captions, bar or seams. Take it again whenever that scene changes. The test
   compares the frame before the seam with the first frame after it and fails a step.
-- **Three seconds, six beats.** The kicker is part of the spoken line. A line under five words is
+- **Three seconds, six beats.** "First question" is part of the spoken line. A line under five words is
   voiced too fast to follow ("How does it work?" came back in 0.8 s); "First question: how does it
-  work?" takes about two seconds and gives the type time to land.
+  work?" takes about two seconds and gives the camera time to get there.
 - **Three at the most.** A question before every scene is a tic. The hook, the problem, the name and
   the close need none.
 - **The progress bar's part starts on the question scene**, so the label lights as the question is

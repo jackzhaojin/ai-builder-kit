@@ -39,9 +39,11 @@
  "captions": {
   "max_chars": 48,
   "min_show": 1.5,
-  "hold": 0.45
+  "hold": 0.45,
+  "burn": true
  },
  "min_type": 28,
+ "max_words": 12,
  "numbers": {
   "40": "services in the replayed incident, recordings/outage-replay.mp4 at 0:12",
   "2": "seconds from search to answer, timed on recordings/search.mp4; and the incidents not found on the first search, tests/replay-report.json",
@@ -49,7 +51,13 @@
   "02": "step number",
   "03": "step number",
   "20": "replayed incidents, tests/replay-report.json",
-  "18": "found on the first search, tests/replay-report.json"
+  "18": "found on the first search, tests/replay-report.json",
+  "1": "the one window, the product itself",
+  "41": "minutes, incident of 2026-03-03, incidents/2026-03.csv",
+  "38": "minutes, incident of 2026-03-09, incidents/2026-03.csv",
+  "52": "minutes, incident of 2026-03-17, incidents/2026-03.csv",
+  "49": "minutes, incident of 2026-03-28, incidents/2026-03.csv",
+  "45": "minutes, the mean of the four incidents above"
  },
  "heard_as": [
   "'forty' heard as '40'",
@@ -137,6 +145,52 @@
      11.5
     ]
    ],
+   "motion": {
+    "hook": {
+     "moves": "three punch-ins on the real screen, cut on the beat",
+     "means": "it is one real window, and it is fast"
+    },
+    "why": {
+     "moves": "marks light in no order while one line is written slowly; then light crosses them, what they hold flies to one page and is set in order",
+     "means": "the answer is spread over many places and one person reads them one at a time; what if they all came to one page"
+    },
+    "what": {
+     "moves": "the mark lands with its name and opens into the window of the real system; a ring goes from window to window",
+     "means": "this name is that system, and it works in this order: ask, search, answer"
+    },
+    "ask": {
+     "moves": "the question being typed; a ring closes on it and the camera goes in",
+     "means": "you ask in your own words"
+    },
+    "search": {
+     "moves": "every service lights as it is read, and the lines that match rise to the top",
+     "means": "it reads all of them at once and sorts what it finds"
+    },
+    "answer": {
+     "moves": "the list falls away until one line is left, and the trace unfolds from it",
+     "means": "one line is the answer, and it can be checked"
+    },
+    "matters": {
+     "moves": "four timed incidents fly along curves into one claim, a drill bounces off it, the claim lands on its bar of the chart and the bar grows",
+     "means": "the big number is made of four real cases, and the product's bar beside it is tiny"
+    },
+    "real": {
+     "moves": "the six pieces of the demo leave each other: three stay solid, three go hollow",
+     "means": "solid ran, hollow was replayed or made up"
+    },
+    "tests": {
+     "moves": "twenty cases pass through the product; eighteen land lit on the board, two bounce off and stay on the floor",
+     "means": "most were found first time, and the two that were not are still in sight"
+    },
+    "sketch": {
+     "moves": "the camera pulls back from one team's dots until it is one block among many, and the same line sweeps them all",
+     "means": "the same idea at another size"
+    },
+    "close": {
+     "moves": "the opening's dots gather into the page and become its lines, over the name",
+     "means": "the whole idea again, in the shapes the film taught"
+    }
+   },
    "segs": [
     [
      0,

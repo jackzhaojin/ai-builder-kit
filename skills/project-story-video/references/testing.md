@@ -6,6 +6,7 @@ one clean pass after the last fix. This page says what each check tells you and 
 ## Contents
 
 - [The gate: test.py](#the-gate-testpy)
+- [The muted test](#the-muted-test)
 - [What the gate reads from film.json](#what-the-gate-reads-from-filmjson)
 - [The project's own checks](#the-projects-own-checks)
 - [Rules for keeping the gate honest](#rules-for-keeping-the-gate-honest)
@@ -49,7 +50,7 @@ names another copy of the file, in an archive or a shared folder, to compare byt
 | Transcript | A speech model's transcript of the render against the script | The words can be made out over the music. Not that they are said well |
 | Numbers | Every number in the scenes' own type has a declared source | Nothing on screen is unsourced |
 | Wording | None of the film's forbidden wordings; no unicode dashes | Old or ruled-out phrases did not creep back |
-| Readability | No type under the minimum size | Small grey lines will read |
+| Readability | No type under the minimum size; the words each scene puts on screen, against `max_words` | Small labels will read, and no scene is a page of text. Not that its picture says anything: the muted test is for that |
 | Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, whether the music can be heard, whether the voice and the music each hold their level while the other plays, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, neither sound ducks the other, nothing clicks or cuts, and the render was made from this mix and not an older one |
 | Sync | Hard cuts on the beat grid, seams on beats, a scene that opens on a still against the frame before it, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock, and a carried picture shows no cut |
 | Progress bar | Its fill at the middle of each part against the clock; absent where it should be | The bar tells the truth |
@@ -89,9 +90,41 @@ and `full-<scene>.png` (one frame of every scene at full size). **The gate is no
 sheet and every full-size frame of the delivered file has been looked at.** Text that runs past its
 box and small grey lines do not show in a thumbnail.
 
+## The muted test
+
+The gate can count words. It cannot say whether the picture tells the story without them. This does:
+
+```
+python3 <skill>/scripts/muted.py renders/<file>.mp4 [--frames 6]
+```
+
+It writes one sheet a scene to `.film/muted-<cut>/sheets/`, frames in order with the captions and the bar
+cropped off and no scene names, and prints the question to ask. It also writes `key.md` beside that folder:
+what each scene's `motion` says, and its voice line.
+
+1. Give the `sheets` folder and the printed question to someone who has not seen the script: a person, or a
+   fresh agent. The one who built the scenes cannot take this test. Give no title, no project name and no
+   key.
+2. Set each answer beside the key. **A scene passes when the watcher says what `means` says**, in their own
+   words. "I cannot tell" and a guess from a label are both a fail for the picture.
+3. For a scene that failed, change what moves. Do not add a label to explain it.
+4. Write the watcher's sentences into the README, with what was changed. Their two sentences on the whole
+   film are the best check there is that the story came through.
+
+Run it as soon as a first render exists, before the polish: a picture that says nothing is cheap to change
+then. Stills show less than motion does, so a scene that fails may need more frames (`--frames 9`) before it
+needs another picture.
+
+What to expect: six of the twelve starting scenes were given to a fresh agent as stills, with no script. It
+said the product gathers many services into one page, in 2 seconds where it takes 45 minutes by hand; that
+some parts ran and others were replayed; that 18 of 20 were found; and that the wider use is not built yet.
+It also said what it could not tell: that the 45 was an average, and what the sheet that was turned away
+was. Those two are what the voice is for.
+
 ## What the gate reads from film.json
 
 `heard_as` (accepted mishearings), `numbers` (number to source), `never_say` (forbidden wordings),
+`max_words` and each cut's `wordy` (the words a scene may show), `captions.burn`,
 `min_type`, `mix.min_margin`, `mix.max_margin`, `mix.max_dip`, `mix.window` and `mix.true_peak`, `captions.band`, each cut's `quiet`
 (pauses that are meant) and `line_scene` (a line that lives in another scene), and `checks` (the
 project's hook). `references/film-json.md` has each.

@@ -9,10 +9,10 @@
 | | Beat | What happens |
 |---|---|---|
 | 01 | Ask | You ask for a hype video, a promo, a submission video or the story of your project. It also works before anything is recorded: then it plans the film and tells you what to record. |
-| 02 | Plan | It looks at your real screen recordings frame by frame, on contact sheets, and puts everything about the film that is not code into one `film.json`: line timings, the music's beat, the shots. `plan.py` checks the plan with no key and no footage. |
+| 02 | Plan | It looks at your real screen recordings frame by frame, on contact sheets, and puts everything about the film that is not code into one `film.json`: line timings, the music's beat, the shots, and for every scene what moves in it and what that means. `plan.py` checks the plan with no key and no footage. |
 | 03 | Timeline | The story runs why, what, demo, how. Each scene is a HyperFrames composition that starts on the music's beat grid, the voiceover is laid in line by line, and the music sits 9 dB under it at one level. Neither turns the other down. |
-| 04 | Film | You get the rendered MP4: real footage in windows on a dark stage, captions burned in, and, when the cut has one, a progress bar that names the parts. |
-| 05 | Gate | `test.py` measures the finished file: captions against the script, every number on screen against its source, loudness, whether the voice or the music pulls the other down, cuts on the beat. An agent cannot hear or watch, so every sheet it writes is still looked at, and the hand-over names the seconds a person should listen to. |
+| 04 | Film | You get the rendered MP4: real footage in windows on a dark stage and motion graphics that show what the voice says, with a dozen words a scene at the most; captions on the picture or beside it; and, when the cut has one, a progress bar that names the parts. |
+| 05 | Gate | `test.py` measures the finished file: captions against the script, every number on screen against its source, loudness, whether the voice or the music pulls the other down, cuts on the beat. An agent cannot hear or watch, so every sheet it writes is still looked at, someone who has not seen the script says what happened in each scene from stills alone, and the hand-over names the seconds a person should listen to. |
 
 ## Say this
 
