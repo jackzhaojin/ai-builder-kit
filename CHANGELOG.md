@@ -10,6 +10,21 @@ From 3.3.1 on, every push that changes a skill or plugin comes with a new versio
 
 The guarded hook plugin keeps its own version in `plugins/hlx-admin-api-executor-guarded/.claude-plugin/plugin.json`, because its folder only holds a symlink to the skill.
 
+## 3.3.11 - 2026-12-23
+
+### Added
+
+- `project-story-video`: the gate measures, on the finished sound, whether one sound pulls the other down. It holds every quarter of a second of the film against the voice by itself and the music by itself, and fails when either loses more than 1 dB (`mix.max_dip`), naming the second. Ducking, a sidechain, or a limiter or normaliser over the two all show, wherever they were put. It also fails a film whose music sits more than 14 dB under the voice (`mix.max_margin`), which is too quiet to notice. `timeline.py --stems` writes each sound by itself for this (`voice-alone.wav`, `music-alone.wav`, in place of `music.wav`), so run it again before the gate.
+- `project-story-video`: `"under"` in a cut sets the music for that cut only, so a new cut can be mixed the new way beside older ones.
+
+### Fixed
+
+- `project-story-video`: the voice and the music still pulled each other down after 3.3.7 took the ducking out, because one limiter worked on the sum of the two. With the music at a level you can hear, it took the music down by up to 2.8 dB under loud words, and the voice by up to 1 dB, and the gate could not see it. Now the voice and the music each have a limiter that hears nothing else, and nothing works on the two together.
+
+### Changed
+
+- `project-story-video`: the music is set by how far it sits under the voice, `music.under`, 9 dB by default, measured on the film's own voice and bed. The old default (`music.level` 0.12) came out 15 to 18 dB under, which an owner called "way too quiet". A `film.json` that names `music.level` is mixed byte for byte as before, so finished films keep their mix, and the gate now says what is wrong with it. One that names neither key gets the new mix the next time `timeline.py` runs: to keep its old one, write `"level": 0.12, "duck": 0` into its `music` block. `mix.min_margin`, the floor for the hardest line, is now 5 dB (was 9): take a 9 out of a `film.json` that moves to `music.under`.
+
 ## 3.3.10 - 2026-12-21
 
 ### Fixed
