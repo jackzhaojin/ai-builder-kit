@@ -22,8 +22,9 @@ python3 <skill>/scripts/timeline.py <cut> --stems > .film/timeline-<cut>.log
 python3 <skill>/scripts/test.py renders/<file>.mp4 [--copy <archived copy>]
 ```
 
-`timeline.py --stems` writes the voice and the music as two files (`.film/stems-<cut>/`) and its log,
-which the gate reads. It also writes the cut's mix, word times, `.srt` and captions again: the same
+`timeline.py --stems` writes the voice and the music as they sit in the mix, and each of them as the mix
+would have it with the other left out, as four files (`.film/stems-<cut>/`) and its log, which the gate
+reads. It also writes the cut's mix, word times, `.srt` and captions again: the same
 bytes when the script, the clips and `film.json` have not changed, so running it on a finished cut
 changes nothing (compare the mix's hash before and after if the cut is published). Name the cut:
 `plan.py`, `timeline.py` and `roots.py` take `main` when none is named, and say nothing about it.
@@ -49,11 +50,27 @@ names another copy of the file, in an archive or a shared folder, to compare byt
 | Numbers | Every number in the scenes' own type has a declared source | Nothing on screen is unsourced |
 | Wording | None of the film's forbidden wordings; no unicode dashes | Old or ruled-out phrases did not creep back |
 | Readability | No type under the minimum size | Small grey lines will read |
-| Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, the music at one level from start to end, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, nothing clicks or cuts, and the render was made from this mix and not an older one |
+| Audio | Loudness, true peak, the render's sound against the mix on disk second by second, the voice over the music line by line, whether the music can be heard, whether the voice and the music each hold their level while the other plays, gaps, the music's joins, no silence, the sound ends with the picture | The mix is level, neither sound ducks the other, nothing clicks or cuts, and the render was made from this mix and not an older one |
 | Sync | Hard cuts on the beat grid, seams on beats, a scene that opens on a still against the frame before it, a beat tracker on the render, each voice line inside its scene | Picture, voice and music are on one clock, and a carried picture shows no cut |
 | Progress bar | Its fill at the middle of each part against the clock; absent where it should be | The bar tells the truth |
 | File | Length, codec, size, frame rate, pixel format, moov atom first, decodes cleanly, the archived copy byte for byte | It will play and upload |
 | Project | Whatever the project's `checks.py` adds | The film's claims still hold |
+
+**Whether one sound pulls the other down is measured on the finished file**, not on what the timeline
+script meant to do. Every stretch of the film is so much of the voice as it is by itself plus so much of
+the music as it is by itself, and least squares finds the two amounts: 0 dB means as loud as by itself.
+So ducking, a sidechain, or a limiter or normaliser over the two shows as a dip wherever in the chain it
+was put, also in a mix made in another tool. The gate looks at a quarter of a second at a time and fails
+when either loses more than `mix.max_dip` (1 dB), naming the second. What each failure asks for:
+
+| The gate says | Do |
+|---|---|
+| THE MUSIC PULLS THE VOICE DOWN, or THE VOICE PULLS THE MUSIC DOWN | Take out what works on the two together. If the film names `music.level`, it has the older mix: name `music.under` |
+| The music is too quiet to notice | Lower `music.under` (9 is the default). Past 14 dB the gate fails (`mix.max_margin`) |
+| The music covers the words of a line | Raise `music.under` a dB or two for the whole film, or give that line a quieter part of the bed |
+
+A finished film that was approved with the older mix keeps it: say so with `mix.max_dip` and
+`mix.max_margin` in its `film.json`, not by mixing it again.
 
 Two of these exist because a film once passed without them. A render made before the last run of
 `timeline.py` holds the old mix with the old captions, consistent with each other, and every other
@@ -75,7 +92,7 @@ box and small grey lines do not show in a thumbnail.
 ## What the gate reads from film.json
 
 `heard_as` (accepted mishearings), `numbers` (number to source), `never_say` (forbidden wordings),
-`min_type`, `mix.min_margin`, `mix.window` and `mix.true_peak`, `captions.band`, each cut's `quiet`
+`min_type`, `mix.min_margin`, `mix.max_margin`, `mix.max_dip`, `mix.window` and `mix.true_peak`, `captions.band`, each cut's `quiet`
 (pauses that are meant) and `line_scene` (a line that lives in another scene), and `checks` (the
 project's hook). `references/film-json.md` has each.
 

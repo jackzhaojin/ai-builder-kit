@@ -35,7 +35,9 @@ def load(here=None):
     for k, v in (("lufs", -13.8), ("ceil", 0.79)):
         film["mix"].setdefault(k, v)
     film.setdefault("music", {})
-    for k, v in (("file", "audio/music_raw.mp3"), ("lead", 0.0), ("level", 0.12), ("duck", 0.0), ("crossfade", 0.04), ("beat", 0.5), ("phrase", 8)):
+    # a film that names music.level and not music.under was mixed before 3.3.11 (see older_mix)
+    film["music"]["older"] = "level" in film["music"] and "under" not in film["music"]
+    for k, v in (("file", "audio/music_raw.mp3"), ("lead", 0.0), ("under", 9.0), ("level", 0.12), ("duck", 0.0), ("crossfade", 0.04), ("beat", 0.5), ("phrase", 8)):
         film["music"].setdefault(k, v)
     film.setdefault("look", {})
     for k, v in (("comment", ""), ("ground", "#121212"), ("ink", "#ffffff"), ("font", '"Inter", sans-serif'), ("accent", "#ff4b36")):
@@ -86,6 +88,12 @@ def cut_of(film, argv=None):
     """The cut named on the command line (a key of film["cuts"]), else the main cut."""
     argv = sys.argv[1:] if argv is None else argv
     return next((a for a in argv if a in film["cuts"]), film["main"])
+
+
+def older_mix(film, cut):
+    """Whether a cut is mixed the way every cut was before 3.3.11, byte for byte: film.json names music.level and not
+    music.under. A cut's own "under" gives that cut the mix of today and leaves the others in the file as they were."""
+    return film["music"]["older"] and "under" not in film["cuts"][cut]
 
 
 def suffix(film, cut):

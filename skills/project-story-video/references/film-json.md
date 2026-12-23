@@ -44,6 +44,7 @@ and the deep scripts find the cut from the length of the file they are given.
 | `scenes` | `[[composition id, start, duration], ...]` in order. Starts are on the beat grid |
 | `segs` | `[[from, to], ...]`: the sections of the music bed, in seconds of the bed, in the order they play. A section that does not start where the last one ended is a join (40 ms crossfade) |
 | `note` | A comment written into this cut's root page |
+| `under` | `music.under` for this cut only: a new cut can set its music without changing the older cuts in the file |
 | `ceil` | The limiter's ceiling for this cut, when its render's true peak sat on the limit (default `mix.ceil`) |
 | `bar` | The progress bar, if the cut has one (below) |
 | `sheet` | `{scene id: second}` (or a list of seconds): the frame of each scene the contact sheet shows, and the gate's full-size frame of it (a list gives `full-<scene>.png`, `full-<scene>-2.png`, ...). Default: 62% into the scene |
@@ -114,19 +115,38 @@ could cut as a take, `audio/takes/<line id>/t<n>.mp3` + `.json`, and gives a lin
 | `music.lead` | Seconds trimmed from the bed's start so its beats fall on the grid | 0 |
 | `music.beat` | The beat grid in seconds (0.5 at 120 BPM): scene seams and hard cuts sit on it | 0.5 |
 | `music.phrase` | The bed's phrase in seconds (8 at 120 BPM, 4/4, four bars): joins go from one phrase boundary to another | 8 |
-| `music.level` | The music's level, the same under the voice and between lines. Lower it when a line's margin is under `mix.min_margin` | 0.12 |
+| `music.under` | How far the music sits under the voice, in dB, measured over the spoken parts of the film. One gain for the whole film, so it is the same under a line and between lines. Raise it a dB or two when a line's margin is under `mix.min_margin` | 9 |
+| `music.level` | The way to set the music before 3.3.11: a share of its loudest sample. A film that names it and not `music.under` gets the older mix (below). Leave it out of a new film | none |
 | `music.duck` | Leave it at 0. How far the music goes down under each line (0.75 = down to a quarter), only for an owner who asks for ducking: music that keeps getting quieter and louder is distracting | 0 |
 | `music.crossfade` | Seconds of crossfade at a join | 0.04 |
 | `music.prompt`, `music.seconds` | For `music.py`, which makes a bed once: what it should sound like, and its length. Make the bed at least as long as the longest cut, or plan to play sections of it twice (`segs`) | none |
 | `mix.lufs` | Target loudness of the mix | -13.8 |
-| `mix.ceil` | The limiter's ceiling | 0.79 |
-| `mix.min_margin` | The least the voice must sit over the music, in dB, in any line | 9 |
+| `mix.ceil` | The highest the mix may peak (0.79 is -2 dBFS). The voice's limiter and the music's share it | 0.79 |
+| `mix.min_margin` | The least the voice must sit over the music, in dB, in any line | 5 |
+| `mix.max_margin` | The furthest the music may sit under the voice, in dB, over the whole film. Past it the music is too quiet to notice, and the gate fails | 14 |
+| `mix.max_dip` | What either sound may lose to the other in any quarter of a second, in dB, before the gate fails | 1 |
 | `mix.window` | `[low, high]`: the loudness the finished file must measure, in LUFS | `[-15.0, -13.5]` |
 | `mix.true_peak` | The highest true peak the finished file may have, in dBTP | -1.0 |
 
-The music is ambience and holds one level for the whole film. A film made before 3.3.7 whose
-`film.json` names neither key was mixed at `"level": 0.36, "duck": 0.75`: write those two in to get its
-old mix again.
+**How the mix is made.** `timeline.py` measures the voice where it speaks and sets the music
+`music.under` dB below it, so the distance is the same whatever voice and bed a film has (a share of the
+music's loudest sample, as `music.level` is, came out anywhere from 15 to 18 dB under for one bed and two
+voices). The voice then goes through a limiter that hears only the voice, and the music through one that
+hears only the music. Their two ceilings add up to `mix.ceil`, so the sum cannot pass it and nothing has
+to work on the two together. One limiter over the sum is a hidden ducker: at a level where the music can
+be heard, it took the music down by up to 2.8 dB and the voice by up to 1 dB, a quarter of a second at a
+time, in a test with made-up sound.
+
+The voice is pushed at most 8 dB over its limiter's ceiling. Past that a limiter squashes a voice more
+than it lifts it, so a film with long stretches of music and no voice can land under `mix.lufs`:
+`timeline.py` says by how much.
+
+**An older film keeps its mix.** A `film.json` that names `music.level` and not `music.under` is mixed
+exactly as it was, byte for byte, with one limiter over the sum. A film that names neither was mixed
+at `"level": 0.12, "duck": 0` from 3.3.7 to 3.3.10, and at `"level": 0.36, "duck": 0.75` before that:
+write those two in to get its mix again. To give an older film the mix of today, name `music.under`,
+and take out a `mix.min_margin` of 9 that came with the old example: it is the floor for the hardest
+line, and with the music 9 dB under on average some lines are closer than that.
 
 To find `lead`, look at where the bed's first hits fall and trim so that each lands on a multiple of
 `beat`. A beat that is also a frame boundary (0.5 s at 30 fps) lets every cut be on the beat and on a

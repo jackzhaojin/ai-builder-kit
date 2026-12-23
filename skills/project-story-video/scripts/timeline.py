@@ -8,7 +8,8 @@
   python3 timeline.py [cut] [--stems] [--film DIR]
 
   cut      a key of "cuts" in film.json; without one, the main cut
-  --stems  also write the voice and the bed as they sit in the mix, and the bed as it came (.film/stems<suffix>/), for test.py
+  --stems  also write, for test.py (.film/stems<suffix>/): the voice and the music as they sit in the mix (voice.wav,
+           bed.wav), and each as the mix would have it with the other left out (voice-alone.wav, music-alone.wav)
 
 Reads  film.json, audio/lines.json, audio/vo/<line id>.mp3 + .json (character timestamps), the music file
 Writes assets/mix.wav               the whole soundtrack: voice over music at one steady level, at the loudness in "mix"
@@ -26,8 +27,10 @@ From film.json, for the cut:
            (music.crossfade seconds). Start and end every section on a phrase boundary and the splices are not heard.
   "total"  the length of the cut in seconds; "ceil" the limiter's ceiling when the cut needs its own (else mix.ceil).
 And for the film: music.lead (trimmed from the start of the music file so its beats land on the video's clock),
-music.level (the music, at one level from the first second to the last), music.duck (0, and it stays 0 unless the
-owner asks for ducking: how far the music goes down under the voice, 0.75 = down to 25%),
+music.under (how many dB the music sits under the voice, measured over the spoken parts of the film; one gain from the
+first second to the last; a cut's own "under" wins), music.duck (0, and it stays 0 unless the owner asks for ducking: how far the music goes down
+under the voice, 0.75 = down to 25%), music.level (the older way to set the music, as a share of its loudest sample: a
+film that names it and not music.under is mixed exactly as it was before 3.3.11),
 voice.level_lines (true: every line is brought to the level of the middle one, for a voice whose clips come back at
 different levels; without it the clips are mixed as they are), voice.ends ({line id: second of its clip}: where the
 line really ends, for a clip that comes back with a sound after its last word; the rest of the clip is left out),
@@ -54,7 +57,8 @@ LINES = json.loads((HERE / "audio/lines.json").read_text())
 TOTAL, AT, SEGS = FILM["cuts"][CUT]["total"], FILM["cuts"][CUT]["at"], FILM["cuts"][CUT]["segs"]
 LEAD, XF = FILM["music"]["lead"], FILM["music"]["crossfade"]
 MAX_CHARS, MIN_SHOW, HOLD = FILM["captions"]["max_chars"], FILM["captions"]["min_show"], FILM["captions"]["hold"]
-MUSIC, DUCK = FILM["music"]["level"], FILM["music"]["duck"]
+UNDER, DUCK = float(FILM["cuts"][CUT].get("under", FILM["music"]["under"])), FILM["music"]["duck"]
+OLDER, MUSIC = film.older_mix(FILM, CUT), FILM["music"]["level"]      # a film that names music.level: the mix it always had
 LUFS, CEIL = FILM["mix"]["lufs"], FILM["cuts"][CUT].get("ceil", FILM["mix"]["ceil"])
 W, H, FONT = FILM["width"], FILM["height"], FILM["look"]["font"]
 
@@ -187,19 +191,11 @@ for l in lines_out:
     held[max(0, int((l["start"] - 0.12) * SR)):int((l["end"] + 0.12) * SR)] = 1
 k = int(0.25 * SR)
 duck = 1 - DUCK * np.convolve(held, np.ones(k, dtype=np.float32) / k, mode="same")
-bed = mus * (MUSIC * duck)[:, None]
-mix = vo[:, None] + bed
 speech = np.zeros(n, bool)
 for l in lines_out:
     speech[int(l["start"] * SR):int(l["end"] * SR)] = True
-bed_mono = bed.mean(axis=1)
-print(f"in speech: voice {rms(vo[speech]):.1f} dB, music {rms(bed_mono[speech]):.1f} dB, "
-      f"margin {rms(vo[speech]) - rms(bed_mono[speech]):.1f} dB")
-print("the music holds one level under the voice and between lines" if not DUCK else
-      f"DUCKING IS ON: the music goes down {-20 * np.log10(max(1e-6, 1 - DUCK)):.1f} dB under every line and back up after it (music.duck {DUCK:g})")
-fade = int(0.6 * SR); mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
-peak0 = max(1e-6, np.abs(mix).max())
-mix *= 0.95 / peak0
+fade = int(0.6 * SR)
+from_db = lambda v: 10 ** (v / 20)
 
 
 def loudness(x):
@@ -209,27 +205,104 @@ def loudness(x):
     return float(re.search(r"I:\s+(-?[\d.]+) LUFS", s).group(1)), float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", s).group(1))
 
 
-# one fixed gain to the target loudness (so the voice and the music keep the balance set above), then a limiter that
-# only catches the peaks over the ceiling; it works at four times the sample rate, so the peaks between samples are held too
-i0, _ = loudness(mix)
-gain = 10 ** ((LUFS - i0) / 20)
-out = HERE / f"assets/mix{SUFFIX}.wav"
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                "-af", f"volume={gain:.5f},aresample=192000,alimiter=limit={CEIL}:attack=3:release=60:level=disabled,aresample={SR}", "-ar", str(SR),
-                "-c:a", "pcm_s16le", str(out)], input=mix.astype(np.float32).tobytes(), check=True)
-i1, p1 = loudness(decode(out, 2))
-over = float((np.abs(mix * gain) > CEIL).mean() * 100)
-print(f"mix: {i0:.1f} LUFS before, gain {20 * np.log10(gain):+.1f} dB, {i1:.1f} LUFS and true peak {p1:.1f} dBFS after; "
-      f"{over:.3f}% of samples met the limiter")
+def limiter(ceiling):
+    """Only catches the peaks over the ceiling; it works at four times the sample rate, so the peaks between samples are held too."""
+    return f"aresample=192000,alimiter=limit={ceiling}:attack=3:release=60:level=disabled,aresample={SR}"
 
-# the two stems as they sit in the mix (after the gain, before the limiter), and the bed before any level was set, for test.py
+
+def limited(x, ceiling):
+    """x (n, 2) through a limiter of its own. The filter takes no ceiling under 0.0625, so x is scaled to a ceiling of 0.5 and back."""
+    k = 0.5 / ceiling
+    r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", limiter(0.5),
+                        "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], input=(x * k).astype(np.float32).tobytes(), capture_output=True, check=True)
+    y = np.frombuffer(r.stdout, dtype=np.float32).reshape(-1, 2)[:n] / k
+    return np.pad(y, ((0, n - len(y)), (0, 0)))
+
+
+def write(path, x):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(path)],
+                   input=x.astype(np.float32).tobytes(), check=True)
+
+
+def told(v, b):
+    """The voice's level, the music's and the distance between them, over the spoken parts of the film."""
+    v, b = rms(v[speech]), rms(b[speech])
+    print(f"in speech: voice {v:.1f} dB, music {b:.1f} dB, margin {v - b:.1f} dB")
+
+
+steady = ("the music holds one level under the voice and between lines" if not DUCK else
+          f"DUCKING IS ON: the music goes down {-20 * np.log10(max(1e-6, 1 - DUCK)):.1f} dB under every line and back up after it (music.duck {DUCK:g})")
+out = HERE / f"assets/mix{SUFFIX}.wav"
+if OLDER:
+    # the mix of a film that names music.level, kept as it was so that its cuts come out byte for byte: the voice and the
+    # music are added up first and one limiter works on the sum, so a peak of the voice takes the music down with it
+    bed = mus * (MUSIC * duck)[:, None]
+    mix = vo[:, None] + bed
+    told(vo, bed.mean(axis=1))
+    print(steady)
+    mix[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    peak0 = max(1e-6, np.abs(mix).max())
+    mix *= 0.95 / peak0
+    i0, _ = loudness(mix)
+    gain = 10 ** ((LUFS - i0) / 20)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                    "-af", f"volume={gain:.5f}," + limiter(CEIL), "-ar", str(SR),
+                    "-c:a", "pcm_s16le", str(out)], input=mix.astype(np.float32).tobytes(), check=True)
+    i1, p1 = loudness(decode(out, 2))
+    over = float((np.abs(mix * gain) > CEIL).mean() * 100)
+    print(f"mix: {i0:.1f} LUFS before, gain {20 * np.log10(gain):+.1f} dB, {i1:.1f} LUFS and true peak {p1:.1f} dBFS after; "
+          f"{over:.3f}% of samples met the limiter")
+    print("THE OLDER MIX: film.json names music.level, so one limiter works on the voice and the music together and each can pull "
+          "the other down. For a new cut name music.under, or \"under\" in the cut, and leave the older cuts as they are")
+    voice, bed = np.stack([vo, vo], axis=1) * gain * 0.95 / peak0, bed * gain * 0.95 / peak0
+    if "--stems" in sys.argv:      # each sound through the same limiter with the other left out
+        alone, music_alone = (limited(x * gain * 0.95 / peak0, CEIL) for x in (np.stack([vo, vo], axis=1), mus * MUSIC))
+else:
+    # Neither sound may pull the other down, so nothing ever works on the two together. The voice has a limiter that hears
+    # only the voice, the music one that hears only the music, and their ceilings add up to the mix's: the sum cannot pass
+    # it, and needs no limiter of its own. One gain each, for the whole film.
+    HARDEST, CREST = from_db(8), from_db(9)     # past 8 dB over its ceiling a limiter squashes a voice more than it lifts it
+    voice, tune = np.stack([vo, vo], axis=1), mus * duck[:, None]
+    for x in (voice, tune):
+        x[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    loudest = float(np.sqrt((tune[: n // SR * SR].reshape(-1, SR * 2) ** 2).mean(axis=1).max()))      # the music's loudest second
+    peak = min(float(np.abs(tune).max()), loudest * CREST)      # its peaks are held 9 dB over that second, if they are higher
+    under_it = rms(mus.mean(axis=1)[speech])
+    push = from_db(LUFS - loudness(voice)[0])
+    v, taken, before = vo * push, 0.0, 0.0
+    for _ in range(12):
+        # set the music against the voice as it comes out of its limiter, and make up what its own limiter takes
+        level = from_db(rms(v[speech]) - UNDER - under_it + taken)
+        top = min(peak * level, CEIL * 0.6)
+        bed = limited(tune * level, top)
+        taken = rms((tune * level).mean(axis=1)) - rms(bed.mean(axis=1))
+        alone = limited(voice * push, CEIL - top)
+        v = alone[:, 0]
+        i1, _ = loudness(alone + bed)
+        most = HARDEST * (CEIL - top) / float(np.abs(vo).max())
+        settled, before = abs(level / max(before, 1e-9) - 1) < 0.005, level
+        if settled and (abs(i1 - LUFS) <= 0.05 or (push >= most * 0.999 and i1 < LUFS)):
+            break
+        push = min(push * from_db((LUFS - i1) * 1.3), most)
+    told(v, bed.mean(axis=1))
+    print(steady)
+    write(out, alone + bed)
+    i1, p1 = loudness(decode(out, 2))
+    over = np.abs(vo * push) / (CEIL - top)
+    print(f"mix: {i1:.1f} LUFS and true peak {p1:.1f} dBFS; the voice's own limiter holds it under {20 * np.log10(CEIL - top):.1f} dBFS "
+          f"({float((over > 1).mean() * 100):.2f}% of samples were over, by {20 * np.log10(max(1, over.max())):.1f} dB at the most), "
+          f"the music's holds it under {20 * np.log10(top):.1f}; nothing works on the two together")
+    if i1 < LUFS - 0.3:
+        print(f"the mix is {LUFS - i1:.1f} dB under mix.lufs: pushing the voice harder into its limiter would squash it, so it stays there "
+              "(what the gate lets through is mix.window)")
+    voice, music_alone = alone, bed if not DUCK else limited(mus * level, CEIL)
+
+# for test.py: the two sounds as they sit in the mix (in the older mix: before its limiter), and each as this mix would
+# have it by itself, with the other left out and no ducking: what the finished sound is held against
 if "--stems" in sys.argv:
     st = film.work_dir(HERE) / f"stems{SUFFIX}"; st.mkdir(parents=True, exist_ok=True)
-    for name, x in (("voice", np.stack([vo, vo], axis=1)), ("bed", bed)):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(st / f"{name}.wav")],
-                       input=(x * gain * 0.95 / peak0).astype(np.float32).tobytes(), check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "pcm_s16le", str(st / "music.wav")],
-                   input=(mus * 0.9).astype(np.float32).tobytes(), check=True)
+    for name, x in (("voice", voice), ("bed", bed), ("voice-alone", alone), ("music-alone", music_alone)):
+        write(st / f"{name}.wav", x)
 
 # caption groups, line by line (a caption never runs across two lines of the script)
 chars = lambda ws: len(" ".join(w["w"] for w in ws))

@@ -12,7 +12,8 @@ particular film is in this script: it reads film.json, and after its own section
 if film.json names them ("checks": "checks.py", a path relative to the film folder, with a run(ctx) function).
 
 Run the timeline script with --stems for the cut first, with its output kept in .film/timeline-<cut>.log:
-the audio test reads the stems as they sit in the mix, and the measurements of the music's joins from that log.
+the audio test holds the finished sound against each of its two sounds by itself (the stems), to see whether one pulls
+the other down, and reads the measurements of the music's joins from that log.
 
 What it reads from film.json, beside what the build scripts already use (see references/film-json.md):
   numbers      {"1,204": "where it comes from"}: every number the scenes show in their own type needs an entry;
@@ -23,8 +24,10 @@ What it reads from film.json, beside what the build scripts already use (see ref
   never_say    [{"pattern": regular expression, "why": the check's text, "flags": "i" or ""}]: wordings that must
                not be in the compositions, audio/lines.json or index.html
   min_type     smallest type size in px (default 28) in the cut's scenes, the captions and the progress bar
-  mix          min_margin: dB the voice must be over the music in every line (default 9); window: [low, high] LUFS
-               of the finished file (default [-15.0, -13.5]); true_peak: highest true peak in dBTP (default -1.0)
+  mix          min_margin: dB the voice must be over the music in every line (default 5); max_margin: dB the music may
+               sit under the voice over the whole film before it is too quiet to hear (default 14); max_dip: dB either
+               sound may lose to the other in any quarter of a second (default 1); window: [low, high] LUFS of the
+               finished file (default [-15.0, -13.5]); true_peak: highest true peak in dBTP (default -1.0)
   captions     band: [top, height] in px of the strip the captions sit in (default [922, 96] at 1080p)
   checks       the film's own checks, called after the sections below
   per cut      quiet: [[line before, line after, why]], the long gaps between two lines that are meant;
@@ -268,14 +271,16 @@ eb = run("ffmpeg", "-hide_banner", "-i", str(mp4), "-af", "ebur128=peak=true", "
 I = float(re.search(r"I:\s+(-?[\d.]+) LUFS", eb).group(1)); LRA = float(re.search(r"LRA:\s+(-?[\d.]+) LU", eb).group(1)); TP = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", eb).group(1))
 LO, HI = film["mix"].get("window", [-15.0, -13.5])
 MAX_TP = film["mix"].get("true_peak", -1.0)
-MARGIN = film["mix"].get("min_margin", 9.0)
+MARGIN, FAR = film["mix"].get("min_margin", 5.0), film["mix"].get("max_margin", 14.0)
+DIP, OLDER = film["mix"].get("max_dip", 1.0), filmlib.older_mix(film, cut)
 check(LO <= I <= HI, f"integrated loudness {I:.1f} LUFS (the window is {LO:.1f} to {HI:.1f}, around the level streaming sites play at), loudness range {LRA:.1f} LU")
 check(TP <= MAX_TP, f"true peak {TP:.1f} dBTP, under {MAX_TP:g}; {int((np.abs(au) >= 0.999).sum())} clipped samples")
 db = lambda v: 20 * np.log10(np.sqrt((v ** 2).mean()) + 1e-9)
 # is the render's sound the mix on disk? A render made before the timeline script last ran passes every other check
 mixf = HERE / f"assets/mix{sfx}.wav"
+ra, lag = au.mean(axis=1), 0
 if mixf.exists():
-    ra, mx = au.mean(axis=1), dec(mixf).mean(axis=1)
+    mx = dec(mixf).mean(axis=1)
     n = min(len(ra), len(mx))
     k, N = max(0, n // 2 - 4 * SR), min(n, 8 * SR)           # the encoder's delay, if it left one: from 8 s in the middle
     cc = np.fft.irfft(np.fft.rfft(ra[k:k + N]) * np.conj(np.fft.rfft(mx[k:k + N])), N)
@@ -290,30 +295,86 @@ if mixf.exists():
 else:
     say(f"- NOTE: no {mixf.relative_to(HERE)} to compare the render's sound with")
 st = filmlib.work_dir(HERE) / f"stems{sfx}"
+STEMS = ("voice", "bed", "voice-alone", "music-alone")
 bed = None
-if (st / "voice.wav").exists() and (st / "bed.wav").exists():
-    vo, bed = dec(st / "voice.wav").mean(axis=1), dec(st / "bed.wav").mean(axis=1)
-    rows = []
-    for l in words["lines"]:
-        a, b = int(l["start"] * SR), int(l["end"] * SR)
-        rows.append((l["id"], db(vo[a:b]), db(bed[a:b]), db(vo[a:b]) - db(bed[a:b])))
+absent = [f"{k}.wav" for k in STEMS if not (st / f"{k}.wav").exists()]
+if not absent:
+    bed = dec(st / "bed.wav").mean(axis=1)
+    # Does either sound pull the other down? Measured on the finished sound, not on what the timeline script meant to do: a
+    # stretch of the film is so much of the voice as it is by itself plus so much of the music as it is by itself, and the
+    # two amounts are what least squares finds. 0 dB = as loud as by itself. Whatever turns one down for the other (ducking,
+    # a sidechain, a limiter or a normaliser over both) shows as a dip, wherever in the chain it was put.
+    v1, m1 = (dec(st / f"{k}.wav").mean(axis=1).astype(np.float64) for k in ("voice-alone", "music-alone"))
+    n_ = min(len(ra), len(v1), len(m1)) - int(0.7 * SR)             # not the closing fade
+    y1, near = ra[:n_].astype(np.float64), SR // 20
+    mid = slice(max(0, n_ // 2 - 30 * SR), n_ // 2 + 30 * SR)       # a minute of the film is enough to find where a sound sits
+    size = 1 << int(np.ceil(np.log2(2 * len(y1[mid]))))
+
+
+    def beside(x):
+        """x moved to where it is in the finished sound (a limiter hands its sound on 3 ms late; 50 ms is looked at)."""
+        c = np.fft.irfft(np.fft.rfft(y1[mid], size) * np.conj(np.fft.rfft(x[:n_][mid], size)), size)
+        return np.roll(x, int(np.argmax(np.concatenate([c[-near:], c[:near + 1]]))) - near)[:n_]
+
+
+    v1, m1 = beside(v1), beside(m1)
+    up_to = {k: np.concatenate([[0.0], np.cumsum(x)]) for k, x in (("vv", v1 * v1), ("mm", m1 * m1), ("vm", v1 * m1), ("yv", y1 * v1), ("ym", y1 * m1))}
+    in_db = lambda g: 20 * np.log10(max(g, 1e-3))
+    signed = lambda v: f"{round(v, 1) + 0.0:+.1f}"
+
+
+    def share(spans):
+        """(voice, music) in dB against each by itself, over [(from, to), ...] in samples; None for one that is not heard there."""
+        vv, mm, vm, yv, ym = (sum(up_to[k][b_] - up_to[k][a_] for a_, b_ in spans) for k in ("vv", "mm", "vm", "yv", "ym"))
+        k_ = max(1, sum(b_ - a_ for a_, b_ in spans))
+        there_v, there_m = vv / k_ > 1e-5, mm / k_ > 1e-6           # over -50 and -60 dB
+        if there_v and there_m:
+            det = vv * mm - vm * vm
+            return in_db((yv * mm - ym * vm) / det), in_db((ym * vv - yv * vm) / det)
+        return (in_db(yv / vv) if there_v else None), (in_db(ym / mm) if there_m else None)
+
+
+    speaks = [(l["id"], int(l["start"] * SR), min(int(l["end"] * SR), n_)) for l in words["lines"] if l["start"] * SR < n_ - SR // 2]
+    edges_ = [0] + [e for _, a_, b_ in speaks for e in (max(0, a_ - SR // 10), min(n_, b_ + SR // 5))] + [n_]
+    silent = [(a_, b_) for a_, b_ in zip(edges_[::2], edges_[1::2]) if b_ - a_ >= SR // 4]
+    rows = []                                                       # line, voice dB, music dB, voice over music, the voice's dip
+    for i_, a_, b_ in speaks:
+        gv, gm = (g_ or 0.0 for g_ in share([(a_, b_)]))
+        rows.append((i_, db(v1[a_:b_]) + gv, db(m1[a_:b_]) + gm, db(v1[a_:b_]) + gv - db(m1[a_:b_]) - gm, gv))
     worst = min(rows, key=lambda r: r[3])
     check(worst[3] >= MARGIN, f"the voice is over the music in every line: margin {worst[3]:.1f} dB at the least (\"{worst[0]}\"), {max(r[3] for r in rows):.1f} dB at the most; voice level per line {min(r[1] for r in rows):.1f} to {max(r[1] for r in rows):.1f} dB RMS"
-          + ("" if worst[3] >= MARGIN else f"; film.json mix.min_margin asks for {MARGIN:g} dB"))
-    say("  - per line (voice dB, music dB, margin dB): " + "; ".join(f"{r[0]} {r[1]:.1f} / {r[2]:.1f} / {r[3]:.1f}" for r in rows))
-    # does the music hold one level? the bed in the mix over the bed as it came, half a second at a time: the same ratio all the way
-    if (st / "music.wav").exists():
-        src, w_ = dec(st / "music.wav").mean(axis=1), SR // 2
-        ratio = [(k * 0.5, db(bed[k * w_:(k + 1) * w_]) - db(src[k * w_:(k + 1) * w_])) for k in range(min(len(bed), len(src)) // w_)
-                 if db(src[k * w_:(k + 1) * w_]) > -45]
-        low, high = min(ratio, key=lambda r: r[1]), max(ratio, key=lambda r: r[1])
-        asked = film["music"]["duck"] > 0
-        check(high[1] - low[1] <= 0.5 or asked, f"the music holds one level, under the voice and between lines: its gain moves {high[1] - low[1]:.1f} dB over the film"
-              + ("" if high[1] - low[1] <= 0.5 else f" (lowest at {low[0]:g} s, highest at {high[0]:g} s)" + (f", as film.json asks (music.duck {film['music']['duck']:g}): only when the owner asked for it" if asked else "")))
-    else:
-        say(f"- NOTE: no {st.relative_to(HERE)}/music.wav, so whether the music holds one level was not measured: run the timeline script with --stems again")
+          + ("" if worst[3] >= MARGIN else f"; under {MARGIN:g} dB (film.json mix.min_margin) the music covers the words: raise music.under, or give that line a quieter part of the bed"))
+    say("  - per line, in the finished sound (voice dB, music dB, margin dB): " + "; ".join(f"{r[0]} {r[1]:.1f} / {r[2]:.1f} / {r[3]:.1f}" for r in rows))
+    spoken_ = np.concatenate([np.arange(a_, b_) for _, a_, b_ in speaks])
+    whole_v, under_ = (g_ or 0.0 for g_ in share([(a_, b_) for _, a_, b_ in speaks]))
+    between = share(silent)[1] if silent else None
+    asked = film["music"]["duck"] > 0
+    apart = db(v1[spoken_]) + whole_v - db(m1[spoken_]) - (0.0 if asked else under_)      # ducking an owner asked for is not counted
+    check(apart <= FAR, f"the music can be heard: over the spoken parts of the film it sits {apart:.1f} dB under the voice"
+          + ("" if apart <= FAR else f", and past {FAR:g} dB (film.json mix.max_margin) it is too quiet to notice. Set music.under in film.json (9 is the default)"
+             + (". This film names music.level, the older way: music.under, or \"under\" in the cut, wins over it" if OLDER else "")))
+    # a quarter of a second at a time, every eighth: short enough to see a limiter let go, long enough for the measure to be steady
+    q = SR // 4
+    dips = [(k / SR, i_, share([(k, k + q)])[0]) for i_, a_, b_ in speaks for k in range(a_, b_ - q, q // 2)]
+    dips = [d for d in dips if d[2] is not None and db(v1[int(d[0] * SR):int(d[0] * SR) + q]) > db(v1[spoken_]) - 15]
+    usual = max(0.0, float(np.median([d[2] for d in dips])))        # over 0 when the whole mix was turned up afterwards
+    dips = [(t_, i_, g_ - usual) for t_, i_, g_ in dips]
+    low = min(dips, key=lambda d: d[2])
+    line_low = min(rows, key=lambda r: r[4])
+    check(low[2] >= -DIP, f"the voice holds its level while the music plays: against the voice mixed with no music, a line is {max(0, usual - line_low[4]):.1f} dB down at the most (\"{line_low[0]}\") and a quarter of a second {max(0, -low[2]):.1f} dB"
+          + ("" if low[2] >= -DIP else f", at {low[0]:.2f} s in \"{low[1]}\". THE MUSIC PULLS THE VOICE DOWN by more than {DIP:g} dB: something works on the two together (a limiter, a normaliser or a compressor over the mix)"
+             + (". This film names music.level, the older mix, which has one limiter over both: name music.under instead" if OLDER else "")))
+    holds = [(k / SR, share([(k, k + q)])[1]) for k in range(0, n_ - q, q // 2)]
+    holds = [h for h in holds if h[1] is not None and db(m1[int(h[0] * SR):int(h[0] * SR) + q]) > db(m1) - 20]
+    low, high = min(holds, key=lambda h: h[1]), max(holds, key=lambda h: h[1])
+    steady = high[1] - low[1] <= DIP
+    check(steady or asked, f"the music holds its level while the voice speaks: against the music mixed with no voice it is at {signed(under_)} dB under the lines"
+          + (f" and {signed(between)} dB between them" if between is not None else " (no gap between lines is long enough to set beside them)") + f", and a quarter of a second moves {high[1] - low[1]:.1f} dB over the film"
+          + ("" if steady else f" (lowest {signed(low[1])} at {low[0]:.2f} s, highest {signed(high[1])} at {high[0]:.2f} s)" + (f", as film.json asks (music.duck {film['music']['duck']:g}): only when the owner asked for it" if asked else
+             f". THE VOICE PULLS THE MUSIC DOWN by more than {DIP:g} dB: look for ducking, a sidechain, or a limiter or normaliser over the mix"
+             + (". This film names music.level, the older mix, which has one limiter over both: name music.under instead" if OLDER else ""))))
 else:
-    check(False, f"the voice and the music as they sit in the mix are not in {st.relative_to(HERE)}/ (voice.wav, bed.wav): run the timeline script with --stems for this cut first")
+    check(False, f"the voice and the music, as they sit in the mix and each by itself, are not all in {st.relative_to(HERE)}/ (missing: {', '.join(absent)}): run the timeline script with --stems for this cut first")
 gaps = [(a["id"], b["id"], b["start"] - a["end"]) for a, b in zip(words["lines"], words["lines"][1:])]
 meant = {(a_, b_): why for a_, b_, why in C.get("quiet", [])}
 long_ = [x for x in gaps if x[2] > LIST_GAP]

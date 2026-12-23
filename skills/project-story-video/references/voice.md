@@ -268,8 +268,9 @@ one request per line, on 2026-12-05. Measured, not heard:
   speech models is the cleaner witness; accept a difference in `heard_as` only when the stem does
   not have it.
 - **The film gets quieter on the meter.** A faster voice speaks for less of the film, so the same
-  `mix.lufs` lands lower after the limiter (0.9 dB here). Read `timeline.py`'s own line and raise
-  the target until the result is back in the gate's window.
+  `mix.lufs` landed lower after the limiter (0.9 dB here). `timeline.py` now works towards the target
+  after its limiters and says when it stops short of it; in the older mix (`music.level`), raise the
+  target until the result is back in the gate's window.
 - **Captions go by faster.** At 3.2 words a second a caption of one line is said in under three
   seconds, so two captions of 1.5 s each do not fit a long clause. `captions.min_show` of 1.0 was
   what this pace allowed.
